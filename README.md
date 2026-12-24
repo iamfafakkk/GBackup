@@ -20,7 +20,7 @@ Panel backup Go untuk VPS Linux. Backup terjadwal MySQL, file (lokal/SFTP), dan 
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `APP_ADDR` | `:8080` | Alamat HTTP |
+| `APP_ADDR` | `:7412` | Alamat HTTP |
 | `DATA_DIR` | `./data` | Database, secret, data panel |
 | `TMP_DIR` | `./data/tmp` | File sementara saat backup |
 | `SESSION_SECRET` | acak | Kunci HMAC cookie session |
@@ -37,12 +37,12 @@ bash uninstall.sh          # hapus service + binary (data tetap)
 bash uninstall.sh --purge  # hapus semua termasuk data dan .env
 ```
 
-Buka `http://IP_VPS:8080` lalu buat akun admin pertama. Contoh Nginx: `deploy/example.nginx.conf`.
+Buka `http://IP_VPS:7412` lalu buat akun admin pertama. Contoh Nginx: `deploy/example.nginx.conf`.
 
 ## Development
 
 ```bash
-go run .                   # http://localhost:8080
+go run .                   # http://localhost:7412
 go test ./...
 CGO_ENABLED=0 go build -o gobackup-web .
 ```

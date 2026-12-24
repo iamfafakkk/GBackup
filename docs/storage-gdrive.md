@@ -24,7 +24,7 @@ GBackup mendukung dua cara akses Google Drive:
 2. Application type: **Web application**.
 3. Di **Authorized redirect URIs**, tambahkan Redirect URI yang ditampilkan di form destinasi GBackup, formatnya:
    ```
-   http://localhost:8080/api/oauth/gdrive/callback
+   http://localhost:7412/api/oauth/gdrive/callback
    ```
    (atau `https://domain-panel-anda/api/oauth/gdrive/callback` untuk produksi — pakai tombol **Salin** di form, harus sama persis).
 4. Simpan, salin **Client ID** dan **Client Secret**.

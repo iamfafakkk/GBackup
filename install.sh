@@ -65,5 +65,5 @@ echo "Selesai! Status service:"
 systemctl --no-pager --full status "${APP_NAME}" | head -n 12
 echo ""
 echo "Penting:"
-echo "  1. Buka http://<IP_VPS>:8080 di browser untuk membuat akun admin pertama."
+echo "  1. Buka http://<IP_VPS>:7412 di browser untuk membuat akun admin pertama."
 echo "  2. (Opsional) Sesuaikan port/MASTER_KEY: nano ${INSTALL_DIR}/.env && systemctl restart ${APP_NAME}"

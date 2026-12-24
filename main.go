@@ -72,7 +72,7 @@ func loadOrCreateSessionSecret(dataDir string) []byte {
 func main() {
 	loadDotEnv(".env")
 
-	addr := envOr("APP_ADDR", ":8080")
+	addr := envOr("APP_ADDR", ":7412")
 	dataDir := envOr("DATA_DIR", "./data")
 	tmpDir := envOr("TMP_DIR", filepath.Join(dataDir, "tmp"))
 
