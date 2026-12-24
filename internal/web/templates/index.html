@@ -1,0 +1,1603 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoBackup Web — Backup Manager</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Initial Admin Setup Screen -->
+  <div id="setupView" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-50">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+      <div class="flex items-center gap-2.5 mb-5">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-sm text-slate-900">Setup Admin Pertama</div>
+          <div class="text-xs text-slate-500">Buat akun administrator untuk GoBackup Web</div>
+        </div>
+      </div>
+      <div id="setupErr" class="hidden mb-4 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700"></div>
+      <form id="setupForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Username Admin</label>
+          <input type="text" id="setupUser" required minlength="3" autocomplete="username" placeholder="mis: admin" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Password (min. 8 karakter)</label>
+          <input type="password" id="setupPass" required minlength="8" autocomplete="new-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Konfirmasi Password</label>
+          <input type="password" id="setupConfirm" required minlength="8" autocomplete="new-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+        </div>
+        <button type="submit" class="w-full py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors">Buat Akun Admin</button>
+      </form>
+      <p class="text-[11px] text-slate-500 mt-4 leading-relaxed">Password disimpan sebagai hash <code class="font-mono-code bg-slate-100 px-1 rounded">bcrypt</code> di SQLite. Halaman ini otomatis dikunci setelah admin pertama dibuat.</p>
+    </div>
+  </div>
+
+  <!-- Login Screen -->
+  <div id="loginView" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-50">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+      <div class="flex items-center gap-2.5 mb-5">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="font-semibold text-sm text-slate-900">GoBackup Web</div>
+          <div class="text-xs text-slate-500">Masuk untuk mengelola jadwal backup</div>
+        </div>
+      </div>
+      <div id="loginErr" class="hidden mb-4 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700"></div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Username</label>
+          <input type="text" id="loginUser" required autocomplete="username" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
+          <input type="password" id="loginPass" required autocomplete="current-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+        </div>
+        <button type="submit" class="w-full py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Shell -->
+  <div id="appView" class="hidden">
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-white border-b border-slate-200 px-4 py-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+        </div>
+        <span class="font-semibold tracking-tight text-slate-900">GoBackup</span>
+      </div>
+      <button type="button" id="mobileMenuBtn" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Buka menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </header>
+
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/30 z-30 hidden lg:hidden"></div>
+
+    <aside id="sidebar" class="fixed top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <div class="font-semibold text-sm leading-tight text-slate-900">GoBackup</div>
+            <div class="text-[11px] text-slate-500">MySQL & File Manager</div>
+          </div>
+        </div>
+        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">.gz</span>
+      </div>
+
+      <nav id="sidebarNav" class="flex-1 px-3 py-4 space-y-1">
+        <button type="button" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-900 transition-colors">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" data-tab="jobs" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <span>Jadwal Backup</span>
+          <span id="navJobCount" class="ml-auto text-xs bg-slate-200/70 text-slate-700 px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+        <button type="button" data-tab="destinations" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="hard-drive" class="w-4 h-4"></i>
+          <span>Destinasi Storage</span>
+        </button>
+        <button type="button" data-tab="runs" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="scroll-text" class="w-4 h-4"></i>
+          <span>Riwayat & Log</span>
+        </button>
+        <button type="button" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-slate-100 flex items-center justify-between gap-2">
+        <span id="authLabel" class="text-xs text-slate-500 truncate">Auth nonaktif</span>
+        <button type="button" id="logoutBtn" class="hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Keluar">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </aside>
+
+    <main class="lg:ml-64 min-h-screen px-4 py-6 sm:px-6 lg:px-10 max-w-[1440px]">
+      <div id="toastArea" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]"></div>
+
+      <!-- Dashboard -->
+      <section id="tab-dashboard" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Backup terjadwal MySQL & file (lokal / SFTP) ke Cloudflare R2, S3, dan Google Drive.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="refreshBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Refresh</span>
+            </button>
+            <button type="button" id="dashAddJobBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Job Backup</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Jobs Aktif</div>
+            <div id="statActiveJobs" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0 / 0</div>
+            <p id="statJobBreakdown" class="text-xs text-slate-500 mt-1">MySQL & Files</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Destinasi Cloud</div>
+            <div id="statDests" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0</div>
+            <p class="text-xs text-slate-500 mt-1">R2, S3 & Google Drive</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Backup Sukses</div>
+            <div id="statSuccess" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0</div>
+            <p id="statTotalSize" class="text-xs text-slate-500 mt-1">Total 0 B</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Gagal / Parsial</div>
+            <div id="statFailed" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0</div>
+            <p id="statFreeDisk" class="text-xs text-slate-500 mt-1">Sisa disk TMP_DIR: -</p>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">Jadwal Backup Terdekat</h2>
+            <button type="button" data-go-tab="jobs" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">Kelola jadwal →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th class="px-5 py-3 font-medium">Nama Job</th>
+                  <th class="px-4 py-3 font-medium">Tipe</th>
+                  <th class="px-4 py-3 font-medium">Cron</th>
+                  <th class="px-4 py-3 font-medium">Eksekusi Berikutnya</th>
+                  <th class="px-4 py-3 font-medium">Destinasi</th>
+                  <th class="px-5 py-3 font-medium text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="dashJobsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">Aktivitas Backup Terbaru</h2>
+            <button type="button" data-go-tab="runs" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">Semua riwayat →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th class="px-5 py-3 font-medium">Waktu</th>
+                  <th class="px-4 py-3 font-medium">Job</th>
+                  <th class="px-4 py-3 font-medium">Ukuran (.gz)</th>
+                  <th class="px-4 py-3 font-medium">Durasi</th>
+                  <th class="px-4 py-3 font-medium">Status</th>
+                  <th class="px-5 py-3 font-medium text-right">Log</th>
+                </tr>
+              </thead>
+              <tbody id="dashRunsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Jobs -->
+      <section id="tab-jobs" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Jadwal Backup</h1>
+            <p class="text-sm text-slate-500 mt-0.5">MySQL dikompres ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.sql.gz</code> dan file (lokal / SFTP) ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.tar.gz</code>.</p>
+          </div>
+          <button type="button" id="addJobBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah Job</span>
+          </button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="relative flex-1 max-w-sm">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="jobSearch" placeholder="Cari nama job atau sumber..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+          </div>
+          <div class="flex items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 self-start">
+            <button type="button" data-job-filter="all" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 text-white">Semua</button>
+            <button type="button" data-job-filter="mysql" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">MySQL</button>
+            <button type="button" data-job-filter="files" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Files</button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th class="px-5 py-3 font-medium">Nama & Sumber</th>
+                  <th class="px-4 py-3 font-medium">Jadwal Cron</th>
+                  <th class="px-4 py-3 font-medium">Destinasi</th>
+                  <th class="px-4 py-3 font-medium">Retensi</th>
+                  <th class="px-4 py-3 font-medium">Status</th>
+                  <th class="px-5 py-3 font-medium text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="jobsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Destinations -->
+      <section id="tab-destinations" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Destinasi Storage</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Kelola koneksi Cloudflare R2, AWS S3 / MinIO, dan Google Drive.</p>
+          </div>
+          <button type="button" id="addDestBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Tambah Destinasi</span>
+          </button>
+        </div>
+
+        <div id="destsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- Runs -->
+      <section id="tab-runs" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Riwayat & Log</h1>
+            <p class="text-sm text-slate-500 mt-0.5">Detail setiap eksekusi backup terjadwal maupun manual.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="runSearch" placeholder="Cari job atau file..." class="text-sm bg-white border border-slate-200 rounded-lg px-3 py-2 w-48 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+            <select id="runFilterStatus" class="text-sm bg-white border border-slate-200 rounded-lg px-3 py-2">
+              <option value="all">Semua Status</option>
+              <option value="success">Sukses</option>
+              <option value="partial">Parsial</option>
+              <option value="failed">Gagal</option>
+              <option value="running">Berjalan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                <tr>
+                  <th class="px-5 py-3 font-medium">Waktu</th>
+                  <th class="px-4 py-3 font-medium">Job</th>
+                  <th class="px-4 py-3 font-medium">Trigger</th>
+                  <th class="px-4 py-3 font-medium">Arsip (.gz)</th>
+                  <th class="px-4 py-3 font-medium">Ukuran</th>
+                  <th class="px-4 py-3 font-medium">Durasi</th>
+                  <th class="px-4 py-3 font-medium">Status</th>
+                  <th class="px-5 py-3 font-medium text-right">Log</th>
+                </tr>
+              </thead>
+              <tbody id="runsTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings & Notifications -->
+      <section id="tab-settings" class="hidden space-y-5">
+        <div>
+          <h1 class="text-xl font-semibold tracking-tight text-slate-900">Pengaturan</h1>
+          <p class="text-sm text-slate-500 mt-0.5">Notifikasi Telegram / Webhook (WhatsApp gateway) dan batas minimum ruang disk sementara.</p>
+        </div>
+
+        <form id="settingsForm" class="bg-white border border-slate-200 rounded-xl shadow-sm p-6 space-y-6 max-w-2xl">
+          <div class="space-y-4">
+            <h2 class="text-sm font-semibold text-slate-900">Batas Disk Sementara (TMP_DIR)</h2>
+            <div class="max-w-xs">
+              <label class="block text-xs font-medium text-slate-700 mb-1.5">Minimum Sisa Disk (MB)</label>
+              <input type="number" id="setMinFreeDisk" min="0" value="500" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+              <p class="text-[11px] text-slate-500 mt-1">Backup dibatalkan otomatis jika sisa disk di bawah angka ini (0 = nonaktif).</p>
+            </div>
+          </div>
+
+          <div class="pt-5 border-t border-slate-100 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-slate-900">Notifikasi Backup</h2>
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input type="checkbox" id="setNotifyEnabled" class="w-4 h-4 rounded border-slate-300">
+                <span>Aktifkan</span>
+              </label>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" id="setNotifySuccess" class="rounded border-slate-300">
+              <span>Kirim juga saat backup <strong>sukses</strong> (default: hanya gagal/parsial)</span>
+            </label>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Telegram Bot Token</label>
+                <input type="password" id="setTgToken" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Telegram Chat ID</label>
+                <input type="text" id="setTgChatID" placeholder="-1001234567890" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Webhook URL (WhatsApp / Discord / Slack)</label>
+                <input type="url" id="setWebhookURL" placeholder="https://api.domain.com/webhook/backup" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Webhook Secret Header (opsional)</label>
+                <input type="password" id="setWebhookSecret" placeholder="X-GoBackup-Secret" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
+            <button type="button" id="testNotifyBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Test Notifikasi
+            </button>
+            <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Simpan Pengaturan</button>
+          </div>
+        </form>
+
+        <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-6 max-w-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Cadangan Database Panel (SQLite)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Unduh snapshot konsisten <code class="font-mono-code bg-slate-100 px-1 rounded">gobackup.db</code> untuk migrasi atau arsip konfigurasi.</p>
+          </div>
+          <a href="/api/settings/export-db" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap">
+            <i data-lucide="database" class="w-3.5 h-3.5"></i> Download gobackup.db
+          </a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Job Modal -->
+  <div id="jobModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="jobModalTitle" class="text-base font-semibold text-slate-900">Tambah Job Backup</h3>
+        <button type="button" data-close-modal="jobModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="jobForm" class="overflow-y-auto px-6 py-5 space-y-5 flex-1">
+        <input type="hidden" id="jobId">
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div class="sm:col-span-6">
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Nama Job</label>
+            <input type="text" id="jobName" required placeholder="mis: mysql-billing-prod" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Tipe Backup</label>
+            <select id="jobType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              <option value="mysql">MySQL (.sql.gz)</option>
+              <option value="files">File / Folder (.tar.gz)</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 flex sm:items-end pb-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-slate-700">
+              <input type="checkbox" id="jobEnabled" checked class="w-4 h-4 rounded border-slate-300">
+              <span class="font-medium">Aktif</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div class="sm:col-span-5">
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Preset Jadwal</label>
+            <select id="jobPreset" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              <option value="0 2 * * *">Harian 02:00</option>
+              <option value="0 */6 * * *">Setiap 6 Jam</option>
+              <option value="@hourly">Setiap Jam</option>
+              <option value="0 3 * * 0">Mingguan (Minggu 03:00)</option>
+              <option value="custom">Custom Cron</option>
+            </select>
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Ekspresi Cron</label>
+            <input type="text" id="jobSchedule" required value="0 2 * * *" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Retensi (N terbaru)</label>
+            <input type="number" id="jobRetention" min="0" value="7" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+          </div>
+        </div>
+
+        <div id="mysqlFields" class="pt-4 border-t border-slate-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Konfigurasi MySQL (mysqldump → gzip)</span>
+            <button type="button" id="testMySQLBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full">Test Koneksi MySQL</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Host</label>
+              <input type="text" id="mysqlHost" value="127.0.0.1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Port</label>
+              <input type="number" id="mysqlPort" value="3306" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Database (kosong/* = semua DB)</label>
+              <input type="text" id="mysqlDB" placeholder="db1, db2 atau *" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div class="sm:col-span-6">
+              <label class="block text-xs font-medium text-slate-600 mb-1">User</label>
+              <input type="text" id="mysqlUser" placeholder="root / backup_user" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div class="sm:col-span-6">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+              <input type="password" id="mysqlPass" placeholder="Kosongkan jika tidak diubah" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-700">
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mysqlSingleTx" checked class="rounded border-slate-300"> --single-transaction</label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mysqlRoutines" checked class="rounded border-slate-300"> --routines</label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mysqlTriggers" checked class="rounded border-slate-300"> --triggers</label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mysqlEvents" checked class="rounded border-slate-300"> --events</label>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Extra Args (opsional)</label>
+            <input type="text" id="mysqlExtra" placeholder="mis: --no-tablespaces" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
+          </div>
+        </div>
+
+        <div id="filesFields" class="hidden pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Konfigurasi File / Direktori (tar.gz)</span>
+            <select id="filesSourceMode" class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1">
+              <option value="local">Path Lokal / Mount</option>
+              <option value="sftp">Remote SFTP / SSH</option>
+            </select>
+          </div>
+          <div id="localFileFields">
+            <label class="block text-xs font-medium text-slate-600 mb-1">Source Path Lokal</label>
+            <input type="text" id="filesSource" placeholder="/var/www/app/storage" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
+          </div>
+          <div id="sftpFileFields" class="hidden space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Host / IP VPS Remote</label>
+                <input type="text" id="sftpHost" placeholder="103.x.x.x" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Port</label>
+                <input type="number" id="sftpPort" value="22" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-medium text-slate-600 mb-1">User SSH</label>
+                <input type="text" id="sftpUser" placeholder="root / ubuntu" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-6">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Remote Path</label>
+                <input type="text" id="sftpRemotePath" placeholder="/var/www/app/storage" class="w-full px-3 py-2 text-sm font-mono-code bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-6">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Password SSH (kosongkan jika tetap)</label>
+                <input type="password" id="sftpPassword" placeholder="Kosongkan jika pakai Key" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Private Key PEM (opsional)</label>
+                <textarea id="sftpPrivateKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- (kosongkan jika tetap)" class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Key Passphrase (opsional, jika private key terenkripsi)</label>
+                <input type="password" id="sftpKeyPassphrase" placeholder="Kosongkan jika key tanpa passphrase atau tidak diubah" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Known Hosts (opsional, untuk verifikasi host key ketat)</label>
+                <textarea id="sftpKnownHosts" rows="2" placeholder="103.x.x.x ssh-ed25519 AAAA..." class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
+              </div>
+              <div class="sm:col-span-12 flex justify-end">
+                <button type="button" id="testSFTPBtn" class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg">Test Koneksi SFTP</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Exclude Patterns (pisahkan koma)</label>
+            <input type="text" id="filesExcludes" placeholder="node_modules, .git, *.log, cache" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold uppercase tracking-wider text-slate-600">
+            <input type="checkbox" id="jobEncrypt" class="w-4 h-4 rounded border-slate-300">
+            <span>Enkripsi Arsip (AES-256-GCM → .gz.enc)</span>
+          </label>
+          <div id="encryptKeyWrap" class="hidden">
+            <input type="password" id="jobEncryptKey" placeholder="Passphrase enkripsi (kosongkan jika tidak diubah)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            <p class="text-[11px] text-slate-500 mt-1">Simpan passphrase ini di tempat aman; tanpa passphrase file .enc tidak bisa didekripsi.</p>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100">
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Destinasi Upload (multi-select)</label>
+          <div id="jobDestCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="jobModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Simpan Job</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Destination Modal -->
+  <div id="destModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="destModalTitle" class="text-base font-semibold text-slate-900">Tambah Destinasi Storage</h3>
+        <button type="button" data-close-modal="destModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="destForm" class="overflow-y-auto px-6 py-5 space-y-4 flex-1">
+        <input type="hidden" id="destId">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Nama Destinasi</label>
+            <input type="text" id="destName" required placeholder="mis: R2 Utama" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5">Tipe Storage</label>
+            <select id="destType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+              <option value="r2">Cloudflare R2</option>
+              <option value="s3">AWS S3 / S3-Compatible</option>
+              <option value="gdrive">Google Drive (Service Account)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="s3Fields" class="space-y-3 pt-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Endpoint URL</label>
+              <input type="text" id="destEndpoint" placeholder="https://<account_id>.r2.cloudflarestorage.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Region</label>
+              <input type="text" id="destRegion" placeholder="auto" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Bucket</label>
+              <input type="text" id="destBucket" placeholder="prod-backups" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Prefix Folder (opsional)</label>
+              <input type="text" id="destPrefix" placeholder="vps-sg1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Access Key ID</label>
+              <input type="text" id="destAccessKey" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Secret Access Key</label>
+              <input type="password" id="destSecretKey" placeholder="Biarkan kosong jika tetap" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" id="destPathStyle" class="rounded border-slate-300">
+            <span>Gunakan Path-Style URL (MinIO)</span>
+          </label>
+        </div>
+
+        <div id="gdriveFields" class="hidden space-y-3 pt-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Folder ID Google Drive</label>
+            <input type="text" id="destFolderID" placeholder="1A2B3C4D5E..." class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
+            <p class="text-[11px] text-slate-500 mt-1">Share folder (Editor) ke <code class="font-mono-code">client_email</code> Service Account.</p>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Service Account JSON</label>
+            <textarea id="destSAJSON" rows="5" placeholder='{"type":"service_account",...} (kosongkan jika tetap)' class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="destModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Simpan Destinasi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Log Modal -->
+  <div id="logModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="logModalTitle" class="text-base font-semibold text-slate-900">Detail Log</h3>
+          <p id="logModalMeta" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" data-close-modal="logModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5">
+        <pre id="logModalBody" class="font-mono-code text-xs leading-relaxed bg-slate-50 border border-slate-200 rounded-xl p-4 whitespace-pre-wrap break-words max-h-96 overflow-y-auto text-slate-800"></pre>
+      </div>
+      <div class="px-6 py-3.5 border-t border-slate-100 flex items-center justify-end gap-2 bg-slate-50/50">
+        <button type="button" id="copyLogBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Log
+        </button>
+        <button type="button" data-close-modal="logModal" class="px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6">
+      <h3 class="text-sm font-semibold text-slate-900">Konfirmasi Hapus</h3>
+      <p id="confirmModalBody" class="text-sm text-slate-600 mt-1.5"></p>
+      <div class="mt-5 flex items-center justify-end gap-2">
+        <button type="button" data-close-modal="confirmModal" class="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
+        <button type="button" id="confirmOkBtn" class="px-3.5 py-2 text-xs font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Cloud Files Browser Modal -->
+  <div id="filesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="filesModalTitle" class="text-base font-semibold text-slate-900">Daftar Backup Cloud</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Klik Download untuk mengunduh arsip langsung dari storage.</p>
+        </div>
+        <button type="button" data-close-modal="filesModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="overflow-y-auto flex-1">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+            <tr>
+              <th class="px-5 py-3 font-medium">Nama File</th>
+              <th class="px-4 py-3 font-medium">Ukuran</th>
+              <th class="px-4 py-3 font-medium">Waktu</th>
+              <th class="px-5 py-3 font-medium text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="filesModalBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let state = { destinations: [], jobs: [], runs: [] };
+    let jobFilter = 'all';
+    let pendingConfirm = null;
+    let pollTimer = null;
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      bindEvents();
+      refreshIcons();
+      await checkAuth();
+    });
+
+    function bindEvents() {
+      document.getElementById('setupForm').addEventListener('submit', submitSetup);
+      document.getElementById('loginForm').addEventListener('submit', submitLogin);
+      document.getElementById('logoutBtn').addEventListener('click', logout);
+      document.getElementById('refreshBtn').addEventListener('click', loadAll);
+
+      document.getElementById('sidebarNav').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-tab]');
+        if (!btn) return;
+        switchTab(btn.dataset.tab);
+        closeMobileSidebar();
+      });
+      document.querySelectorAll('[data-go-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.goTab)));
+      document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.closeModal)));
+      ['jobModal', 'destModal', 'logModal', 'confirmModal', 'filesModal'].forEach(mid => {
+        document.getElementById(mid).addEventListener('click', (e) => { if (e.target.id === mid) closeModal(mid); });
+      });
+
+      document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('sidebarBackdrop').classList.remove('hidden');
+      });
+      document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+
+      document.getElementById('dashAddJobBtn').addEventListener('click', () => openJobModal());
+      document.getElementById('addJobBtn').addEventListener('click', () => openJobModal());
+      document.getElementById('addDestBtn').addEventListener('click', () => openDestModal());
+
+      document.getElementById('jobSearch').addEventListener('input', renderJobs);
+      document.querySelectorAll('.job-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          jobFilter = btn.dataset.jobFilter;
+          document.querySelectorAll('.job-filter-btn').forEach(b => {
+            b.className = b.dataset.jobFilter === jobFilter
+              ? 'job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 text-white'
+              : 'job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+          });
+          renderJobs();
+        });
+      });
+
+      document.getElementById('runSearch').addEventListener('input', renderRuns);
+      document.getElementById('runFilterStatus').addEventListener('change', renderRuns);
+      document.getElementById('destType').addEventListener('change', toggleDestFields);
+      document.getElementById('destForm').addEventListener('submit', saveDest);
+      document.getElementById('jobType').addEventListener('change', toggleJobFields);
+      document.getElementById('filesSourceMode').addEventListener('change', toggleFileSourceFields);
+      document.getElementById('jobPreset').addEventListener('change', applyCronPreset);
+      document.getElementById('jobForm').addEventListener('submit', saveJob);
+      document.getElementById('jobEncrypt').addEventListener('change', () => {
+        document.getElementById('encryptKeyWrap').classList.toggle('hidden', !document.getElementById('jobEncrypt').checked);
+      });
+      document.getElementById('settingsForm').addEventListener('submit', saveSettings);
+      document.getElementById('testNotifyBtn').addEventListener('click', testNotify);
+      document.getElementById('testMySQLBtn').addEventListener('click', testMySQL);
+      document.getElementById('testSFTPBtn').addEventListener('click', testSFTP);
+
+      document.getElementById('confirmOkBtn').addEventListener('click', () => {
+        closeModal('confirmModal');
+        if (typeof pendingConfirm === 'function') pendingConfirm();
+        pendingConfirm = null;
+      });
+      document.getElementById('copyLogBtn').addEventListener('click', copyCurrentLog);
+
+      document.querySelector('main').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const { action, id } = btn.dataset;
+        if (action === 'run-job') runJobNow(id);
+        if (action === 'edit-job') openJobModal(id);
+        if (action === 'delete-job') deleteJob(id);
+        if (action === 'toggle-job') toggleJobEnabled(id);
+        if (action === 'test-dest') testDest(id);
+        if (action === 'browse-dest') browseDest(id);
+        if (action === 'edit-dest') openDestModal(id);
+        if (action === 'delete-dest') deleteDest(id);
+        if (action === 'show-log') showLog(id);
+      });
+    }
+
+    async function checkAuth() {
+      const res = await fetch('/api/auth/status');
+      const data = await res.json();
+      if (data.needs_setup) {
+        document.getElementById('setupView').classList.remove('hidden');
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.add('hidden');
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      } else if (!data.authenticated) {
+        document.getElementById('setupView').classList.add('hidden');
+        document.getElementById('loginView').classList.remove('hidden');
+        document.getElementById('appView').classList.add('hidden');
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      } else {
+        document.getElementById('setupView').classList.add('hidden');
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('appView').classList.remove('hidden');
+        document.getElementById('authLabel').textContent = 'Admin: ' + (data.user || 'admin');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+        await loadAll();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(loadAll, 15000);
+      }
+      refreshIcons();
+    }
+
+    async function submitSetup(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('setupErr');
+      errEl.classList.add('hidden');
+      const password = document.getElementById('setupPass').value;
+      const confirm_password = document.getElementById('setupConfirm').value;
+      if (password !== confirm_password) {
+        errEl.textContent = 'Konfirmasi password tidak cocok';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const res = await fetch('/api/auth/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('setupUser').value.trim(),
+          password,
+          confirm_password
+        })
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        errEl.textContent = d.error || 'Gagal membuat akun admin';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      await checkAuth();
+    }
+
+    async function submitLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('loginErr');
+      errEl.classList.add('hidden');
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('loginUser').value,
+          password: document.getElementById('loginPass').value
+        })
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        errEl.textContent = d.error || 'Login gagal';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      await checkAuth();
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      location.reload();
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('#sidebarNav .nav-btn').forEach(btn => {
+        btn.className = btn.dataset.tab === tab
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-900 transition-colors'
+          : 'nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors';
+      });
+    }
+
+    function askConfirm(message, onOk) {
+      document.getElementById('confirmModalBody').textContent = message;
+      pendingConfirm = onOk;
+      openModal('confirmModal');
+    }
+
+    function toast(msg, type = 'success') {
+      const tones = {
+        success: 'bg-slate-900 text-white border-slate-800',
+        info: 'bg-white text-slate-800 border-slate-200',
+        warning: 'bg-amber-50 text-amber-900 border-amber-200',
+        danger: 'bg-rose-600 text-white border-rose-700'
+      };
+      const el = document.createElement('div');
+      el.className = `flex items-center justify-between gap-3 px-4 py-3 rounded-xl border shadow-lg text-xs font-medium ${tones[type] || tones.info}`;
+      el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="opacity-70 hover:opacity-100">✕</button>`;
+      el.querySelector('button').addEventListener('click', () => el.remove());
+      document.getElementById('toastArea').appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+    function fmtBytes(b) {
+      if (!b) return '-';
+      const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+      let i = 0, val = Number(b);
+      while (val >= 1024 && i < u.length - 1) { val /= 1024; i++; }
+      return val.toFixed(i === 0 ? 0 : 1) + ' ' + u[i];
+    }
+    function fmtTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return isNaN(d.getTime()) ? '-' : d.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+    }
+    function statusPill(s) {
+      if (s === 'success') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Sukses</span>';
+      if (s === 'partial') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Parsial</span>';
+      if (s === 'failed') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200/70"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Gagal</span>';
+      if (s === 'running') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>Berjalan</span>';
+      return `<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">${esc(s)}</span>`;
+    }
+    function typePill(t) {
+      if (t === 'mysql') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">MySQL</span>';
+      if (t === 'files') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Files</span>';
+      if (t === 'r2') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-100">Cloudflare R2</span>';
+      if (t === 's3') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-100">AWS S3</span>';
+      if (t === 'gdrive') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Google Drive</span>';
+      return `<span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-100 text-slate-600">${esc(t)}</span>`;
+    }
+
+    async function loadAll() {
+      const [dashRes, destRes, jobRes, runRes, setRes] = await Promise.all([
+        fetch('/api/dashboard'),
+        fetch('/api/destinations'),
+        fetch('/api/jobs'),
+        fetch('/api/runs?limit=150'),
+        fetch('/api/settings')
+      ]);
+      if (dashRes.status === 401) return checkAuth();
+      const dash = await dashRes.json();
+      state.destinations = await destRes.json();
+      state.jobs = await jobRes.json();
+      state.runs = await runRes.json();
+
+      const mysqlCount = state.jobs.filter(j => j.type === 'mysql').length;
+      const fileCount = state.jobs.filter(j => j.type === 'files').length;
+      document.getElementById('statActiveJobs').textContent = `${dash.active_jobs} / ${dash.total_jobs}`;
+      document.getElementById('statJobBreakdown').textContent = `${mysqlCount} MySQL, ${fileCount} File`;
+      document.getElementById('statDests').textContent = dash.total_destinations;
+      document.getElementById('statSuccess').textContent = dash.success_runs;
+      document.getElementById('statTotalSize').textContent = `Total ${fmtBytes(dash.total_bytes)}`;
+      document.getElementById('statFailed').textContent = dash.failed_runs;
+      if (typeof dash.free_disk_mb === 'number') {
+        document.getElementById('statFreeDisk').textContent = `Sisa disk TMP_DIR: ${(dash.free_disk_mb/1024).toFixed(1)} GB (${dash.free_disk_mb} MB)`;
+      }
+      if (setRes && setRes.ok) {
+        const st = await setRes.json();
+        document.getElementById('setMinFreeDisk').value = st.min_free_disk_mb ?? 500;
+        const n = st.notifications || {};
+        document.getElementById('setNotifyEnabled').checked = !!n.enabled;
+        document.getElementById('setNotifySuccess').checked = !!n.notify_on_success;
+        document.getElementById('setTgChatID').value = n.telegram_chat_id || '';
+        document.getElementById('setWebhookURL').value = n.webhook_url || '';
+      }
+      document.getElementById('navJobCount').textContent = state.jobs.length;
+
+      renderDashboard(dash);
+      renderJobs();
+      renderDestinations();
+      renderRuns();
+      refreshIcons();
+    }
+
+    function renderDashboard(dash) {
+      const destMap = Object.fromEntries(state.destinations.map(d => [d.id, d.name]));
+      const jb = document.getElementById('dashJobsBody');
+      if (!dash.jobs.length) {
+        jb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada job backup. Tambahkan destinasi lalu buat job MySQL atau File.</td></tr>';
+      } else {
+        jb.innerHTML = dash.jobs.map(j => {
+          const dests = (j.destination_ids || []).map(id => destMap[id]).filter(Boolean).join(', ') || '-';
+          return `
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-5 py-3.5 font-medium text-slate-900">${esc(j.name)}</td>
+              <td class="px-4 py-3.5">${typePill(j.type)}</td>
+              <td class="px-4 py-3.5"><code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(j.schedule || '-')}</code></td>
+              <td class="px-4 py-3.5 text-xs text-slate-600">${j.enabled ? fmtTime(j.next_run) : 'Nonaktif'}</td>
+              <td class="px-4 py-3.5 text-xs text-slate-500">${esc(dests)}</td>
+              <td class="px-5 py-3.5 text-right">
+                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-900 hover:text-white disabled:opacity-50">
+                  <i data-lucide="play" class="w-3 h-3"></i> Run Now
+                </button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+      const rb = document.getElementById('dashRunsBody');
+      if (!dash.recent_runs.length) {
+        rb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada riwayat backup.</td></tr>';
+      } else {
+        rb.innerHTML = dash.recent_runs.slice(0, 6).map(r => `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3 text-xs text-slate-500">${fmtTime(r.started_at)}</td>
+            <td class="px-4 py-3 font-medium text-slate-900">${esc(r.job_name)}</td>
+            <td class="px-4 py-3 text-xs text-slate-600 font-mono-code">${fmtBytes(r.size_bytes)}</td>
+            <td class="px-4 py-3 text-xs text-slate-500">${r.duration_ms ? (r.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
+            <td class="px-4 py-3">${statusPill(r.status)}</td>
+            <td class="px-5 py-3 text-right">
+              <button type="button" data-action="show-log" data-id="${esc(r.id)}" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-md hover:bg-slate-100">Lihat Log</button>
+            </td>
+          </tr>`).join('');
+      }
+    }
+
+    function renderJobs() {
+      const q = document.getElementById('jobSearch').value.trim().toLowerCase();
+      const list = state.jobs.filter(j => {
+        if (jobFilter !== 'all' && j.type !== jobFilter) return false;
+        if (q) return `${j.name} ${j.mysql?.database || ''} ${j.files?.source_path || ''} ${j.files?.sftp?.host || ''}`.toLowerCase().includes(q);
+        return true;
+      });
+      const tb = document.getElementById('jobsTableBody');
+      if (!list.length) {
+        tb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Tidak ada job backup.</td></tr>';
+        return;
+      }
+      const destMap = Object.fromEntries(state.destinations.map(d => [d.id, d.name]));
+      tb.innerHTML = list.map(j => {
+        const src = j.type === 'mysql'
+          ? `${j.mysql?.host || '127.0.0.1'}:${j.mysql?.port || 3306} / ${j.mysql?.database || 'semua DB'}`
+          : (j.files?.source_mode === 'sftp' ? `sftp://${j.files?.sftp?.host || '-'}:${j.files?.sftp?.port || 22}${j.files?.sftp?.remote_path || ''}` : (j.files?.source_path || '-'));
+        const destNames = (j.destination_ids || []).map(id => destMap[id]).filter(Boolean).join(', ') || '<span class="text-rose-600">Belum dipilih</span>';
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-2"><span class="font-medium text-slate-900">${esc(j.name)}</span>${typePill(j.type)}</div>
+              <div class="text-xs text-slate-500 font-mono-code mt-0.5">${esc(src)}</div>
+            </td>
+            <td class="px-4 py-3.5">
+              <code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(j.schedule || '-')}</code>
+              <div class="text-[11px] text-slate-500 mt-0.5">${j.enabled && j.next_run ? 'Next: ' + fmtTime(j.next_run) : (j.enabled ? 'Aktif' : 'Dijeda')}</div>
+            </td>
+            <td class="px-4 py-3.5 text-xs text-slate-600">${destNames}</td>
+            <td class="px-4 py-3.5 text-xs text-slate-600">${j.retention_count > 0 ? j.retention_count + ' terbaru' : 'Simpan semua'}</td>
+            <td class="px-4 py-3.5">
+              <button type="button" data-action="toggle-job" data-id="${esc(j.id)}" class="px-2.5 py-1 rounded-full text-xs font-medium border ${j.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}">${j.enabled ? 'Aktif' : 'Nonaktif'}</button>
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-900 hover:text-white disabled:opacity-40"><i data-lucide="play" class="w-4 h-4"></i></button>
+                <button type="button" data-action="edit-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button type="button" data-action="delete-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+      refreshIcons();
+    }
+
+    function renderDestinations() {
+      const grid = document.getElementById('destsGrid');
+      if (!state.destinations.length) {
+        grid.innerHTML = '<div class="col-span-full bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-400">Belum ada destinasi storage.</div>';
+        return;
+      }
+      grid.innerHTML = state.destinations.map(d => {
+        const target = d.type === 'gdrive' ? d.folder_id : d.bucket;
+        const meta = d.type === 'gdrive' ? 'Service Account JSON' : `${d.region || 'auto'}${d.prefix ? ' · /' + d.prefix : ''}`;
+        return `
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="font-semibold text-slate-900 text-sm">${esc(d.name)}</h3>${typePill(d.type)}
+              </div>
+              <div class="mt-3 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2"><span class="text-slate-500">${d.type === 'gdrive' ? 'Folder ID' : 'Bucket'}</span><code class="font-mono-code bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded truncate max-w-[180px]">${esc(target || '-')}</code></div>
+                <div class="flex items-center justify-between gap-2"><span class="text-slate-500">Detail</span><span class="text-slate-700 truncate max-w-[180px]">${esc(meta)}</span></div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div class="inline-flex items-center gap-1.5">
+                <button type="button" data-action="test-dest" data-id="${esc(d.id)}" class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg"><i data-lucide="plug" class="w-3.5 h-3.5"></i> Test</button>
+                <button type="button" data-action="browse-dest" data-id="${esc(d.id)}" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i> File</button>
+              </div>
+              <div class="inline-flex items-center gap-1">
+                <button type="button" data-action="edit-dest" data-id="${esc(d.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button type="button" data-action="delete-dest" data-id="${esc(d.id)}" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+      refreshIcons();
+    }
+
+    function renderRuns() {
+      const filter = document.getElementById('runFilterStatus').value;
+      const q = (document.getElementById('runSearch').value || '').trim().toLowerCase();
+      const list = state.runs.filter(r => {
+        if (filter !== 'all' && r.status !== filter) return false;
+        if (q && !`${r.job_name || ''} ${r.filename || ''} ${r.checksum_sha256 || ''}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      const tb = document.getElementById('runsTableBody');
+      if (!list.length) {
+        tb.innerHTML = '<tr><td colspan="8" class="px-5 py-10 text-center text-slate-400 text-sm">Tidak ada riwayat.</td></tr>';
+        return;
+      }
+      tb.innerHTML = list.map(r => `
+        <tr class="hover:bg-slate-50/70">
+          <td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${fmtTime(r.started_at)}</td>
+          <td class="px-4 py-3 font-medium text-slate-900">${esc(r.job_name)}</td>
+          <td class="px-4 py-3"><span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${esc(r.trigger)}</span></td>
+          <td class="px-4 py-3 text-xs font-mono-code text-slate-600 max-w-[260px]">
+            <div class="truncate" title="${esc(r.filename || '')}">${esc(r.filename || '-')}</div>
+            ${r.checksum_sha256 ? `<div class="text-[10px] text-emerald-700 mt-0.5 truncate" title="SHA-256: ${esc(r.checksum_sha256)}">sha256: ${esc(r.checksum_sha256.slice(0, 12))}…</div>` : ''}
+          </td>
+          <td class="px-4 py-3 text-xs text-slate-600 font-mono-code whitespace-nowrap">${fmtBytes(r.size_bytes)}</td>
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${r.duration_ms ? (r.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
+          <td class="px-4 py-3">${statusPill(r.status)}</td>
+          <td class="px-5 py-3 text-right"><button type="button" data-action="show-log" data-id="${esc(r.id)}" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-md hover:bg-slate-100">Log</button></td>
+        </tr>`).join('');
+    }
+
+    function toggleDestFields() {
+      const t = document.getElementById('destType').value;
+      document.getElementById('s3Fields').classList.toggle('hidden', t === 'gdrive');
+      document.getElementById('gdriveFields').classList.toggle('hidden', t !== 'gdrive');
+      if (t === 'r2' && !document.getElementById('destRegion').value) document.getElementById('destRegion').value = 'auto';
+    }
+    function openDestModal(id = '') {
+      document.getElementById('destId').value = '';
+      document.getElementById('destName').value = '';
+      document.getElementById('destType').value = 'r2';
+      document.getElementById('destEndpoint').value = '';
+      document.getElementById('destRegion').value = 'auto';
+      document.getElementById('destBucket').value = '';
+      document.getElementById('destPrefix').value = '';
+      document.getElementById('destAccessKey').value = '';
+      document.getElementById('destSecretKey').value = '';
+      document.getElementById('destPathStyle').checked = false;
+      document.getElementById('destFolderID').value = '';
+      document.getElementById('destSAJSON').value = '';
+      document.getElementById('destModalTitle').textContent = 'Tambah Destinasi Storage';
+      if (id) {
+        const d = state.destinations.find(x => x.id === id);
+        if (d) {
+          document.getElementById('destModalTitle').textContent = 'Edit Destinasi Storage';
+          document.getElementById('destId').value = d.id;
+          document.getElementById('destName').value = d.name;
+          document.getElementById('destType').value = d.type;
+          document.getElementById('destEndpoint').value = d.endpoint || '';
+          document.getElementById('destRegion').value = d.region || '';
+          document.getElementById('destBucket').value = d.bucket || '';
+          document.getElementById('destPrefix').value = d.prefix || '';
+          document.getElementById('destAccessKey').value = d.access_key || '';
+          document.getElementById('destPathStyle').checked = !!d.use_path_style;
+          document.getElementById('destFolderID').value = d.folder_id || '';
+        }
+      }
+      toggleDestFields();
+      openModal('destModal');
+    }
+    async function saveDest(e) {
+      e.preventDefault();
+      const id = document.getElementById('destId').value;
+      const payload = {
+        name: document.getElementById('destName').value.trim(),
+        type: document.getElementById('destType').value,
+        endpoint: document.getElementById('destEndpoint').value.trim(),
+        region: document.getElementById('destRegion').value.trim(),
+        bucket: document.getElementById('destBucket').value.trim(),
+        prefix: document.getElementById('destPrefix').value.trim(),
+        access_key: document.getElementById('destAccessKey').value.trim(),
+        secret_key: document.getElementById('destSecretKey').value,
+        use_path_style: document.getElementById('destPathStyle').checked,
+        folder_id: document.getElementById('destFolderID').value.trim(),
+        service_account_json: document.getElementById('destSAJSON').value.trim()
+      };
+      const res = await fetch(id ? '/api/destinations/' + id : '/api/destinations', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || 'Gagal menyimpan destinasi', 'danger');
+      closeModal('destModal');
+      toast('Destinasi disimpan');
+      await loadAll();
+    }
+    function deleteDest(id) {
+      const d = state.destinations.find(x => x.id === id);
+      askConfirm(`Hapus destinasi "${d ? d.name : ''}"?`, async () => {
+        const res = await fetch('/api/destinations/' + id, { method: 'DELETE' });
+        if (!res.ok) return toast('Gagal menghapus destinasi', 'danger');
+        toast('Destinasi dihapus');
+        await loadAll();
+      });
+    }
+    async function testDest(id) {
+      toast('Menguji koneksi...', 'info');
+      const res = await fetch('/api/destinations/' + id + '/test', { method: 'POST' });
+      const data = await res.json();
+      if (data.ok) toast('Koneksi berhasil!', 'success');
+      else toast('Gagal: ' + (data.error || 'unknown error'), 'danger');
+    }
+
+    function toggleJobFields() {
+      const t = document.getElementById('jobType').value;
+      document.getElementById('mysqlFields').classList.toggle('hidden', t !== 'mysql');
+      document.getElementById('filesFields').classList.toggle('hidden', t !== 'files');
+      toggleFileSourceFields();
+    }
+    function toggleFileSourceFields() {
+      const m = document.getElementById('filesSourceMode').value;
+      document.getElementById('localFileFields').classList.toggle('hidden', m === 'sftp');
+      document.getElementById('sftpFileFields').classList.toggle('hidden', m !== 'sftp');
+    }
+    function applyCronPreset() {
+      const v = document.getElementById('jobPreset').value;
+      if (v !== 'custom') document.getElementById('jobSchedule').value = v;
+    }
+    function openJobModal(id = '') {
+      document.getElementById('jobId').value = '';
+      document.getElementById('jobName').value = '';
+      document.getElementById('jobType').value = 'mysql';
+      document.getElementById('jobEnabled').checked = true;
+      document.getElementById('jobPreset').value = '0 2 * * *';
+      document.getElementById('jobSchedule').value = '0 2 * * *';
+      document.getElementById('jobRetention').value = 7;
+      document.getElementById('mysqlHost').value = '127.0.0.1';
+      document.getElementById('mysqlPort').value = 3306;
+      document.getElementById('mysqlDB').value = '';
+      document.getElementById('mysqlUser').value = 'root';
+      document.getElementById('mysqlPass').value = '';
+      document.getElementById('mysqlSingleTx').checked = true;
+      document.getElementById('mysqlRoutines').checked = true;
+      document.getElementById('mysqlTriggers').checked = true;
+      document.getElementById('mysqlEvents').checked = true;
+      document.getElementById('mysqlExtra').value = '';
+      document.getElementById('filesSourceMode').value = 'local';
+      document.getElementById('filesSource').value = '';
+      document.getElementById('sftpHost').value = '';
+      document.getElementById('sftpPort').value = 22;
+      document.getElementById('sftpUser').value = '';
+      document.getElementById('sftpRemotePath').value = '';
+      document.getElementById('sftpPassword').value = '';
+      document.getElementById('sftpPrivateKey').value = '';
+      document.getElementById('sftpKeyPassphrase').value = '';
+      document.getElementById('sftpKnownHosts').value = '';
+      document.getElementById('jobEncrypt').checked = false;
+      document.getElementById('jobEncryptKey').value = '';
+      document.getElementById('encryptKeyWrap').classList.add('hidden');
+      document.getElementById('filesExcludes').value = 'node_modules, .git, *.log';
+      document.getElementById('jobModalTitle').textContent = 'Tambah Job Backup';
+
+      let selected = state.destinations.length ? [state.destinations[0].id] : [];
+      if (id) {
+        const j = state.jobs.find(x => x.id === id);
+        if (j) {
+          document.getElementById('jobModalTitle').textContent = 'Edit Job Backup';
+          document.getElementById('jobId').value = j.id;
+          document.getElementById('jobName').value = j.name;
+          document.getElementById('jobType').value = j.type;
+          document.getElementById('jobEnabled').checked = !!j.enabled;
+          document.getElementById('jobSchedule').value = j.schedule || '';
+          const presetEl = document.getElementById('jobPreset');
+          presetEl.value = Array.from(presetEl.options).some(o => o.value === j.schedule) ? j.schedule : 'custom';
+          document.getElementById('jobRetention').value = j.retention_count || 0;
+          selected = j.destination_ids || [];
+          document.getElementById('jobEncrypt').checked = !!j.encrypt;
+          document.getElementById('encryptKeyWrap').classList.toggle('hidden', !j.encrypt);
+          if (j.mysql) {
+            document.getElementById('mysqlHost').value = j.mysql.host || '127.0.0.1';
+            document.getElementById('mysqlPort').value = j.mysql.port || 3306;
+            document.getElementById('mysqlDB').value = j.mysql.database || '';
+            document.getElementById('mysqlUser').value = j.mysql.user || '';
+            document.getElementById('mysqlSingleTx').checked = !!j.mysql.single_transaction;
+            document.getElementById('mysqlRoutines').checked = !!j.mysql.routines;
+            document.getElementById('mysqlTriggers').checked = !!j.mysql.triggers;
+            document.getElementById('mysqlEvents').checked = !!j.mysql.events;
+            document.getElementById('mysqlExtra').value = j.mysql.extra_args || '';
+          }
+          if (j.files) {
+            document.getElementById('filesSourceMode').value = j.files.source_mode || 'local';
+            document.getElementById('filesSource').value = j.files.source_path || '';
+            if (j.files.sftp) {
+              document.getElementById('sftpHost').value = j.files.sftp.host || '';
+              document.getElementById('sftpPort').value = j.files.sftp.port || 22;
+              document.getElementById('sftpUser').value = j.files.sftp.user || '';
+              document.getElementById('sftpRemotePath').value = j.files.sftp.remote_path || '';
+              document.getElementById('sftpKnownHosts').value = j.files.sftp.known_hosts || '';
+            }
+            document.getElementById('filesExcludes').value = (j.files.excludes || []).join(', ');
+          }
+        }
+      }
+      const box = document.getElementById('jobDestCheckboxes');
+      if (!state.destinations.length) {
+        box.innerHTML = '<div class="col-span-full text-xs text-rose-600">Tambahkan destinasi terlebih dahulu di menu Destinasi Storage.</div>';
+      } else {
+        box.innerHTML = state.destinations.map(d => `
+          <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
+            <input type="checkbox" class="job-dest-cb rounded border-slate-300" value="${esc(d.id)}" ${selected.includes(d.id) ? 'checked' : ''}>
+            <span class="font-medium text-slate-800">${esc(d.name)}</span>
+            <span class="ml-auto text-[10px] uppercase text-slate-400">${esc(d.type)}</span>
+          </label>`).join('');
+      }
+      toggleJobFields();
+      openModal('jobModal');
+    }
+    async function saveJob(e) {
+      e.preventDefault();
+      const id = document.getElementById('jobId').value;
+      const type = document.getElementById('jobType').value;
+      const destIDs = Array.from(document.querySelectorAll('.job-dest-cb:checked')).map(el => el.value);
+      const payload = {
+        name: document.getElementById('jobName').value.trim(),
+        type,
+        enabled: document.getElementById('jobEnabled').checked,
+        schedule: document.getElementById('jobSchedule').value.trim(),
+        retention_count: parseInt(document.getElementById('jobRetention').value || '0', 10),
+        destination_ids: destIDs,
+        encrypt: document.getElementById('jobEncrypt').checked,
+        encrypt_key: document.getElementById('jobEncryptKey').value
+      };
+      if (type === 'mysql') {
+        payload.mysql = {
+          host: document.getElementById('mysqlHost').value.trim() || '127.0.0.1',
+          port: parseInt(document.getElementById('mysqlPort').value || '3306', 10),
+          user: document.getElementById('mysqlUser').value.trim(),
+          password: document.getElementById('mysqlPass').value,
+          database: document.getElementById('mysqlDB').value.trim(),
+          single_transaction: document.getElementById('mysqlSingleTx').checked,
+          routines: document.getElementById('mysqlRoutines').checked,
+          triggers: document.getElementById('mysqlTriggers').checked,
+          events: document.getElementById('mysqlEvents').checked,
+          extra_args: document.getElementById('mysqlExtra').value.trim()
+        };
+      } else {
+        const mode = document.getElementById('filesSourceMode').value;
+        payload.files = {
+          source_mode: mode,
+          source_path: document.getElementById('filesSource').value.trim(),
+          excludes: document.getElementById('filesExcludes').value.split(',').map(s => s.trim()).filter(Boolean)
+        };
+        if (mode === 'sftp') {
+          payload.files.sftp = {
+            host: document.getElementById('sftpHost').value.trim(),
+            port: parseInt(document.getElementById('sftpPort').value || '22', 10),
+            user: document.getElementById('sftpUser').value.trim(),
+            remote_path: document.getElementById('sftpRemotePath').value.trim(),
+            password: document.getElementById('sftpPassword').value,
+            private_key: document.getElementById('sftpPrivateKey').value,
+            key_passphrase: document.getElementById('sftpKeyPassphrase').value,
+            known_hosts: document.getElementById('sftpKnownHosts').value
+          };
+        }
+      }
+      const res = await fetch(id ? '/api/jobs/' + id : '/api/jobs', {
+        method: id ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || 'Gagal menyimpan job', 'danger');
+      closeModal('jobModal');
+      toast('Job backup disimpan');
+      await loadAll();
+    }
+    async function toggleJobEnabled(id) {
+      const j = state.jobs.find(x => x.id === id);
+      if (!j) return;
+      const updated = { ...j, enabled: !j.enabled };
+      const res = await fetch('/api/jobs/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated)
+      });
+      if (!res.ok) return toast('Gagal mengubah status job', 'danger');
+      toast(`Job ${j.name} ${updated.enabled ? 'diaktifkan' : 'dijeda'}`, 'info');
+      await loadAll();
+    }
+    function deleteJob(id) {
+      const j = state.jobs.find(x => x.id === id);
+      askConfirm(`Hapus job "${j ? j.name : ''}"?`, async () => {
+        const res = await fetch('/api/jobs/' + id, { method: 'DELETE' });
+        if (!res.ok) return toast('Gagal menghapus job', 'danger');
+        toast('Job backup dihapus');
+        await loadAll();
+      });
+    }
+    async function runJobNow(id) {
+      const res = await fetch('/api/jobs/' + id + '/run', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || 'Gagal menjalankan job', 'danger');
+      toast('Backup dimulai di background!', 'info');
+      setTimeout(loadAll, 1500);
+    }
+    function showLog(id) {
+      const r = state.runs.find(x => x.id === id);
+      if (!r) return;
+      document.getElementById('logModalTitle').textContent = `Log: ${r.job_name}`;
+      document.getElementById('logModalMeta').textContent = `Status: ${r.status} · File: ${r.filename || '-'} · Ukuran: ${fmtBytes(r.size_bytes)}${r.checksum_sha256 ? ' · SHA-256: ' + r.checksum_sha256.slice(0, 16) + '…' : ''}`;
+      document.getElementById('logModalBody').textContent = r.log || '(tidak ada log)';
+      openModal('logModal');
+    }
+    function copyCurrentLog() {
+      const text = document.getElementById('logModalBody').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('Log disalin ke clipboard', 'success')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); toast('Log disalin ke clipboard', 'success'); } catch (e) { toast('Gagal menyalin log', 'danger'); }
+      ta.remove();
+    }
+
+    async function saveSettings(e) {
+      e.preventDefault();
+      const payload = {
+        min_free_disk_mb: parseInt(document.getElementById('setMinFreeDisk').value || '0', 10),
+        notifications: {
+          enabled: document.getElementById('setNotifyEnabled').checked,
+          notify_on_success: document.getElementById('setNotifySuccess').checked,
+          telegram_token: document.getElementById('setTgToken').value,
+          telegram_chat_id: document.getElementById('setTgChatID').value.trim(),
+          webhook_url: document.getElementById('setWebhookURL').value.trim(),
+          webhook_secret: document.getElementById('setWebhookSecret').value
+        }
+      };
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) return toast(data.error || 'Gagal menyimpan pengaturan', 'danger');
+      document.getElementById('setTgToken').value = '';
+      document.getElementById('setWebhookSecret').value = '';
+      toast('Pengaturan disimpan');
+    }
+
+    async function testNotify() {
+      toast('Mengirim test notifikasi...', 'info');
+      const res = await fetch('/api/settings/test-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          telegram_token: document.getElementById('setTgToken').value,
+          telegram_chat_id: document.getElementById('setTgChatID').value.trim(),
+          webhook_url: document.getElementById('setWebhookURL').value.trim(),
+          webhook_secret: document.getElementById('setWebhookSecret').value
+        })
+      });
+      const data = await res.json();
+      if (data.ok) toast('Notifikasi test terkirim!', 'success');
+      else toast('Gagal: ' + (data.error || 'error'), 'danger');
+    }
+
+    async function testMySQL() {
+      toast('Menguji koneksi MySQL...', 'info');
+      const res = await fetch('/api/jobs/test-mysql', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: document.getElementById('jobId').value,
+          mysql: {
+            host: document.getElementById('mysqlHost').value.trim() || '127.0.0.1',
+            port: parseInt(document.getElementById('mysqlPort').value || '3306', 10),
+            user: document.getElementById('mysqlUser').value.trim(),
+            password: document.getElementById('mysqlPass').value,
+            database: document.getElementById('mysqlDB').value.trim()
+          }
+        })
+      });
+      const data = await res.json();
+      if (data.ok) toast('Koneksi MySQL berhasil!', 'success');
+      else toast('Gagal MySQL: ' + (data.error || 'error'), 'danger');
+    }
+
+    async function testSFTP() {
+      toast('Menguji koneksi SFTP/SSH...', 'info');
+      const res = await fetch('/api/jobs/test-sftp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: document.getElementById('jobId').value,
+          sftp: {
+            host: document.getElementById('sftpHost').value.trim(),
+            port: parseInt(document.getElementById('sftpPort').value || '22', 10),
+            user: document.getElementById('sftpUser').value.trim(),
+            remote_path: document.getElementById('sftpRemotePath').value.trim(),
+            password: document.getElementById('sftpPassword').value,
+            private_key: document.getElementById('sftpPrivateKey').value,
+            key_passphrase: document.getElementById('sftpKeyPassphrase').value,
+            known_hosts: document.getElementById('sftpKnownHosts').value
+          }
+        })
+      });
+      const data = await res.json();
+      if (data.ok) toast('Koneksi SFTP/SSH berhasil!', 'success');
+      else toast('Gagal SFTP: ' + (data.error || 'error'), 'danger');
+    }
+
+    async function browseDest(id) {
+      const d = state.destinations.find(x => x.id === id);
+      document.getElementById('filesModalTitle').textContent = `File Backup: ${d ? d.name : ''}`;
+      const body = document.getElementById('filesModalBody');
+      body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">Memuat daftar file...</td></tr>';
+      openModal('filesModal');
+      const res = await fetch(`/api/destinations/${id}/files`);
+      const data = await res.json();
+      if (!res.ok) {
+        body.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-rose-600 text-sm">${esc(data.error || 'Gagal memuat file')}</td></tr>`;
+        return;
+      }
+      if (!Array.isArray(data) || !data.length) {
+        body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">Belum ada file backup di destinasi ini.</td></tr>';
+        return;
+      }
+      body.innerHTML = data.map(f => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-5 py-3 text-xs font-mono-code text-slate-800 break-all">${esc(f.name)}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtBytes(f.size_bytes)}</td>
+          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${fmtTime(f.last_modified)}</td>
+          <td class="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
+            <a href="/api/destinations/${encodeURIComponent(id)}/download?key=${encodeURIComponent(f.key)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800">Download</a>
+            <button type="button" data-del-dest="${esc(id)}" data-del-key="${esc(f.key)}" data-del-name="${esc(f.name)}" class="del-cloud-file inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Hapus</button>
+          </td>
+        </tr>`).join('');
+      body.querySelectorAll('.del-cloud-file').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const { delDest, delKey, delName } = btn.dataset;
+          askConfirm(`Hapus file "${delName}" dari cloud storage?`, async () => {
+            const r = await fetch(`/api/destinations/${encodeURIComponent(delDest)}/file?key=${encodeURIComponent(delKey)}`, { method: 'DELETE' });
+            if (!r.ok) {
+              const e = await r.json().catch(() => ({}));
+              return toast(e.error || 'Gagal menghapus file', 'danger');
+            }
+            toast('File cloud dihapus');
+            await browseDest(delDest);
+          });
+        });
+      });
+    }
+  </script>
+</body>
+</html>

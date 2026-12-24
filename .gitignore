@@ -1,0 +1,13 @@
+.env
+data/
+
+# Build output
+/gobackup-web
+*.exe
+*.test
+*.out
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
