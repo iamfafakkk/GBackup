@@ -1,5 +1,5 @@
 [Unit]
-Description=GoBackup Web (MySQL & File Backup Manager)
+Description=GBackup Web (MySQL & File Backup Manager)
 After=network-online.target mysql.service mariadb.service
 Wants=network-online.target
 

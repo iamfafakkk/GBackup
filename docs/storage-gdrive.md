@@ -1,6 +1,6 @@
 # Setup Google Drive
 
-GoBackup mendukung dua cara akses Google Drive:
+GBackup mendukung dua cara akses Google Drive:
 
 1. **Service Account** — cocok untuk **Shared Drive** (Google Workspace). Service account tidak punya kuota penyimpanan sendiri, jadi upload ke folder My Drive pribadi akan gagal `storageQuotaExceeded`.
 2. **OAuth akun Google** — pakai kuota akun Google pribadimu sendiri (Drive Saya), cocok untuk folder di My Drive pribadi.
@@ -22,20 +22,20 @@ GoBackup mendukung dua cara akses Google Drive:
 
 1. **APIs & Services → Credentials → Create Credentials → OAuth client ID**.
 2. Application type: **Web application**.
-3. Di **Authorized redirect URIs**, tambahkan Redirect URI yang ditampilkan di form destinasi GoBackup, formatnya:
+3. Di **Authorized redirect URIs**, tambahkan Redirect URI yang ditampilkan di form destinasi GBackup, formatnya:
    ```
    http://localhost:8080/api/oauth/gdrive/callback
    ```
    (atau `https://domain-panel-anda/api/oauth/gdrive/callback` untuk produksi — pakai tombol **Salin** di form, harus sama persis).
 4. Simpan, salin **Client ID** dan **Client Secret**.
 
-### 4. Hubungkan di GoBackup
+### 4. Hubungkan di GBackup
 
 1. **Destinasi Storage** → **Tambah Destinasi** → Tipe **Google Drive (Service Account)**.
 2. Isi **Folder ID Google Drive** (ID folder tujuan dari URL `drive.google.com/drive/folders/<FOLDER_ID>`).
 3. Isi **OAuth Client ID** dan **OAuth Client Secret**.
 4. Klik **Hubungkan Google Drive** → destinasi disimpan otomatis lalu browser diarahkan ke halaman izin Google → login dan klik **Allow/Continue**.
-5. Setelah kembali ke GoBackup, status berubah menjadi **Terhubung via OAuth (refresh token tersimpan)**. Klik **Test Koneksi**.
+5. Setelah kembali ke GBackup, status berubah menjadi **Terhubung via OAuth (refresh token tersimpan)**. Klik **Test Koneksi**.
 
 Refresh token disimpan terenkripsi di database. Tombol **Putuskan OAuth** menghapus refresh token dari destinasi.
 
@@ -51,7 +51,7 @@ Refresh token disimpan terenkripsi di database. Tombol **Putuskan OAuth** mengha
 1. Buka **APIs & Services → Credentials → Create Credentials → Service account**.
 2. Beri nama (mis. `gobackup-backup`), buat. Tidak perlu memberi role project.
 3. Buka service account tersebut → tab **Keys** → **Add key → Create new key → JSON** → unduh file JSON-nya.
-4. Buka file JSON tersebut dan catat nilai `client_email` (format `nama@project.iam.gserviceaccount.com`). Isi file JSON ini akan ditempel utuh ke GoBackup.
+4. Buka file JSON tersebut dan catat nilai `client_email` (format `nama@project.iam.gserviceaccount.com`). Isi file JSON ini akan ditempel utuh ke GBackup.
 
 ## 3. Siapkan folder tujuan & share
 
@@ -67,7 +67,7 @@ Refresh token disimpan terenkripsi di database. Tombol **Putuskan OAuth** mengha
 
 ## 4. Isi form destinasi
 
-Di GoBackup → **Destinasi Storage** → **Tambah Destinasi**:
+Di GBackup → **Destinasi Storage** → **Tambah Destinasi**:
 
 | Field | Nilai |
 |---|---|

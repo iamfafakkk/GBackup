@@ -104,7 +104,7 @@ func main() {
 	}
 
 	go func() {
-		log.Printf("GoBackup Web aktif di http://localhost%s (db=sqlite, setup_required=%v)", addr, !st.HasAdmin())
+		log.Printf("GBackup Web aktif di http://localhost%s (db=sqlite, setup_required=%v)", addr, !st.HasAdmin())
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("server error: %v", err)
 		}

@@ -1,4 +1,4 @@
-# DESIGN.md — GoBackup Web
+# DESIGN.md — GBackup Web
 
 Reading this as: internal ops console for VPS admins managing scheduled backups, in a light, utilitarian console language, dial ENERGY 1 / RHYTHM 1 / MOTION 1.
 

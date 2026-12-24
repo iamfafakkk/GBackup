@@ -81,7 +81,7 @@ func sendWebhook(ctx context.Context, client *http.Client, url, secret, title, m
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if strings.TrimSpace(secret) != "" {
-		req.Header.Set("X-GoBackup-Secret", secret)
+		req.Header.Set("X-GBackup-Secret", secret)
 	}
 	resp, err := client.Do(req)
 	if err != nil {

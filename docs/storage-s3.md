@@ -1,6 +1,6 @@
 # Setup AWS S3 & S3-Compatible
 
-GoBackup memakai S3 API (`PutObject`/multipart, `ListObjectsV2`, `GetObject`, `DeleteObject`, `HeadBucket`) — bisa untuk AWS S3 asli maupun layanan S3-compatible seperti MinIO, Wasabi, DigitalOcean Spaces, dan lainnya.
+GBackup memakai S3 API (`PutObject`/multipart, `ListObjectsV2`, `GetObject`, `DeleteObject`, `HeadBucket`) — bisa untuk AWS S3 asli maupun layanan S3-compatible seperti MinIO, Wasabi, DigitalOcean Spaces, dan lainnya.
 
 ## A. AWS S3
 
@@ -91,6 +91,6 @@ Semua layanan di bawah masuk lewat tipe **AWS S3 / S3-Compatible** dengan Endpoi
 
 ### Catatan kompatibilitas
 
-- Fitur yang dipakai GoBackup hanya operasi S3 standar di atas; tidak memakai ACL, bucket policy, atau fitur AWS khusus.
+- Fitur yang dipakai GBackup hanya operasi S3 standar di atas; tidak memakai ACL, bucket policy, atau fitur AWS khusus.
 - Jika layanan S3-compatible memakai endpoint virtual-host style yang tidak didukung, aktifkan **Gunakan Path-Style URL**.
 - Retensi dan daftar file berjalan lewat `ListObjectsV2` — pastikan akun punya izin list pada prefix yang dipakai.

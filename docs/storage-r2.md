@@ -27,7 +27,7 @@ Cloudflare R2 kompatibel dengan S3 API dan tidak memerlukan Endpoint per bucket 
 
 ## 3. Isi form destinasi
 
-Di GoBackup → **Destinasi Storage** → **Tambah Destinasi**:
+Di GBackup → **Destinasi Storage** → **Tambah Destinasi**:
 
 | Field | Nilai |
 |---|---|
@@ -59,5 +59,5 @@ Buka menu **Jadwal Backup** → **Tambah Job Backup** → pilih destinasi R2 di 
 
 ## Catatan
 
-- R2 tidak butuh public access/CORS untuk dipakai GoBackup; akses S3 API dengan token sudah cukup.
-- Retensi otomatis GoBackup menghapus objek berdasarkan prefix job. Kalau ingin expiry berbasis umur, atur **Object lifecycle rules** di bucket secara terpisah.
+- R2 tidak butuh public access/CORS untuk dipakai GBackup; akses S3 API dengan token sudah cukup.
+- Retensi otomatis GBackup menghapus objek berdasarkan prefix job. Kalau ingin expiry berbasis umur, atur **Object lifecycle rules** di bucket secara terpisah.

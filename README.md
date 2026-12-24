@@ -1,4 +1,4 @@
-# GoBackup Web
+# GBackup Web
 
 Panel backup Go untuk VPS Linux. Backup terjadwal MySQL, file (lokal/SFTP), dan konfigurasi MikroTik ke Cloudflare R2, S3-compatible, atau Google Drive. UI Tailwind, data di SQLite, jalan sebagai service systemd.
 

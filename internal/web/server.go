@@ -332,7 +332,7 @@ func (s *Server) handleTestNotify(w http.ResponseWriter, r *http.Request) {
 	cur.Enabled = true
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	if err := notify.Send(ctx, cur, "[GoBackup] Test Notifikasi", "Integrasi notifikasi berhasil terhubung.", "test"); err != nil {
+	if err := notify.Send(ctx, cur, "[GBackup] Test Notifikasi", "Integrasi notifikasi berhasil terhubung.", "test"); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}

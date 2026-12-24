@@ -1,6 +1,6 @@
-# Dokumentasi GoBackup Web
+# Dokumentasi GBackup Web
 
-Panduan setup destinasi penyimpanan (storage) untuk GoBackup:
+Panduan setup destinasi penyimpanan (storage) untuk GBackup:
 
 - [Cloudflare R2](storage-r2.md)
 - [AWS S3 & S3-Compatible (MinIO, Wasabi, Spaces)](storage-s3.md)

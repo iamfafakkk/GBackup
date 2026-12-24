@@ -178,7 +178,7 @@ func (s *Scheduler) RunJob(jobID, trigger string) (models.BackupRun, error) {
 		s.finishStream(run.ID, run)
 
 		if settings.Notifications.Enabled && (status != "success" || settings.Notifications.NotifyOnSuccess) {
-			title := fmt.Sprintf("[GoBackup] %s: %s", strings.ToUpper(status), job.Name)
+			title := fmt.Sprintf("[GBackup] %s: %s", strings.ToUpper(status), job.Name)
 			msg := fmt.Sprintf("Tipe: %s\nTrigger: %s\nFile: %s\nUkuran: %.2f MB\nDurasi: %.1fs",
 				job.Type, trigger, run.Filename, float64(run.SizeBytes)/(1024*1024), float64(run.DurationMs)/1000)
 			if run.ChecksumSHA256 != "" {
