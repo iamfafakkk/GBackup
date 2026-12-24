@@ -3,18 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GoBackup Web — Backup Manager</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <title>GoBackup Web: Backup Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <script defer src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
     }
     .font-mono-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    input::placeholder, textarea::placeholder {
+      color: #64748b;
+      opacity: 1;
+    }
+    :focus-visible {
+      outline: 2px solid #2563eb;
+      outline-offset: 2px;
+    }
+    @media (max-width: 1024px) {
+      button, input, select, a.nav-btn {
+        min-height: 44px;
+      }
+      button {
+        min-width: 44px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -22,75 +48,76 @@
 
   <!-- Initial Admin Setup Screen -->
   <div id="setupView" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-50">
-    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl  p-6">
       <div class="flex items-center gap-2.5 mb-5">
-        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
-          <i data-lucide="shield-check" class="w-4 h-4"></i>
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+          <i aria-hidden="true" data-lucide="shield-check" class="w-4 h-4"></i>
         </div>
         <div>
           <div class="font-semibold text-sm text-slate-900">Setup Admin Pertama</div>
-          <div class="text-xs text-slate-500">Buat akun administrator untuk GoBackup Web</div>
+          <div class="text-xs text-slate-600">Buat akun administrator untuk GoBackup Web</div>
         </div>
       </div>
       <div id="setupErr" class="hidden mb-4 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700"></div>
       <form id="setupForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1.5">Username Admin</label>
-          <input type="text" id="setupUser" required minlength="3" autocomplete="username" placeholder="mis: admin" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+          <label class="block text-xs font-medium text-slate-700 mb-1.5" for="setupUser">Username Admin</label>
+          <input type="text" id="setupUser" required minlength="3" autocomplete="username" placeholder="mis: admin" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-slate-400">
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1.5">Password (min. 8 karakter)</label>
-          <input type="password" id="setupPass" required minlength="8" autocomplete="new-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+          <label class="block text-xs font-medium text-slate-700 mb-1.5" for="setupPass">Password (min. 8 karakter)</label>
+          <input type="password" id="setupPass" required minlength="8" autocomplete="new-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-slate-400">
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1.5">Konfirmasi Password</label>
-          <input type="password" id="setupConfirm" required minlength="8" autocomplete="new-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+          <label class="block text-xs font-medium text-slate-700 mb-1.5" for="setupConfirm">Konfirmasi Password</label>
+          <input type="password" id="setupConfirm" required minlength="8" autocomplete="new-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-slate-400">
         </div>
-        <button type="submit" class="w-full py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors">Buat Akun Admin</button>
+        <button type="submit" class="w-full py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">Buat Akun Admin</button>
       </form>
-      <p class="text-[11px] text-slate-500 mt-4 leading-relaxed">Password disimpan sebagai hash <code class="font-mono-code bg-slate-100 px-1 rounded">bcrypt</code> di SQLite. Halaman ini otomatis dikunci setelah admin pertama dibuat.</p>
+      <p class="text-[11px] text-slate-600 mt-4 leading-relaxed">Password disimpan sebagai hash <code class="font-mono-code bg-slate-100 px-1 rounded">bcrypt</code> di SQLite. Halaman ini otomatis dikunci setelah admin pertama dibuat.</p>
     </div>
   </div>
 
   <!-- Login Screen -->
   <div id="loginView" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-50">
-    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl  p-6">
       <div class="flex items-center gap-2.5 mb-5">
-        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
-          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
+          <i aria-hidden="true" data-lucide="cloud-upload" class="w-4 h-4"></i>
         </div>
         <div>
           <div class="font-semibold text-sm text-slate-900">GoBackup Web</div>
-          <div class="text-xs text-slate-500">Masuk untuk mengelola jadwal backup</div>
+          <div class="text-xs text-slate-600">Masuk untuk mengelola jadwal backup</div>
         </div>
       </div>
       <div id="loginErr" class="hidden mb-4 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700"></div>
       <form id="loginForm" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1.5">Username</label>
-          <input type="text" id="loginUser" required autocomplete="username" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+          <label class="block text-xs font-medium text-slate-700 mb-1.5" for="loginUser">Username</label>
+          <input type="text" id="loginUser" required autocomplete="username" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-slate-400">
         </div>
         <div>
-          <label class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
-          <input type="password" id="loginPass" required autocomplete="current-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-400">
+          <label class="block text-xs font-medium text-slate-700 mb-1.5" for="loginPass">Password</label>
+          <input type="password" id="loginPass" required autocomplete="current-password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-slate-400">
         </div>
-        <button type="submit" class="w-full py-2.5 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors">Masuk</button>
+        <button type="submit" class="w-full py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors">Masuk</button>
       </form>
     </div>
   </div>
 
   <!-- App Shell -->
   <div id="appView" class="hidden">
+    <h1 class="sr-only">GoBackup Web</h1>
     <!-- Mobile Top Bar -->
     <header class="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-white border-b border-slate-200 px-4 py-3">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
-          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+          <i aria-hidden="true" data-lucide="cloud-upload" class="w-4 h-4"></i>
         </div>
         <span class="font-semibold tracking-tight text-slate-900">GoBackup</span>
       </div>
       <button type="button" id="mobileMenuBtn" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Buka menu">
-        <i data-lucide="menu" class="w-5 h-5"></i>
+        <i aria-hidden="true" data-lucide="menu" class="w-5 h-5"></i>
       </button>
     </header>
 
@@ -99,102 +126,110 @@
     <aside id="sidebar" class="fixed top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
       <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-sm">
-            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center ">
+            <i aria-hidden="true" data-lucide="cloud-upload" class="w-4 h-4"></i>
           </div>
           <div>
             <div class="font-semibold text-sm leading-tight text-slate-900">GoBackup</div>
-            <div class="text-[11px] text-slate-500">MySQL & File Manager</div>
+            <div class="text-[11px] text-slate-600">MySQL & File Manager</div>
           </div>
         </div>
         <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">.gz</span>
       </div>
 
       <nav id="sidebarNav" class="flex-1 px-3 py-4 space-y-1">
-        <button type="button" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-900 transition-colors">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+        <button type="button" data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 transition-colors">
+          <i aria-hidden="true" data-lucide="layout-dashboard" class="w-4 h-4"></i>
           <span>Dashboard</span>
         </button>
         <button type="button" data-tab="jobs" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
-          <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+          <i aria-hidden="true" data-lucide="calendar-clock" class="w-4 h-4"></i>
           <span>Jadwal Backup</span>
           <span id="navJobCount" class="ml-auto text-xs bg-slate-200/70 text-slate-700 px-1.5 py-0.5 rounded-full">0</span>
         </button>
         <button type="button" data-tab="destinations" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
-          <i data-lucide="hard-drive" class="w-4 h-4"></i>
+          <i aria-hidden="true" data-lucide="hard-drive" class="w-4 h-4"></i>
           <span>Destinasi Storage</span>
         </button>
         <button type="button" data-tab="runs" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
-          <i data-lucide="scroll-text" class="w-4 h-4"></i>
+          <i aria-hidden="true" data-lucide="scroll-text" class="w-4 h-4"></i>
           <span>Riwayat & Log</span>
         </button>
         <button type="button" data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors">
-          <i data-lucide="settings" class="w-4 h-4"></i>
+          <i aria-hidden="true" data-lucide="settings" class="w-4 h-4"></i>
           <span>Pengaturan</span>
         </button>
       </nav>
 
       <div class="p-4 border-t border-slate-100 flex items-center justify-between gap-2">
-        <span id="authLabel" class="text-xs text-slate-500 truncate">Auth nonaktif</span>
-        <button type="button" id="logoutBtn" class="hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900" title="Keluar">
-          <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span id="authLabel" class="text-xs text-slate-600 truncate">Auth nonaktif</span>
+        <button type="button" id="logoutBtn" class="hidden p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900" title="Keluar" aria-label="Keluar">
+          <i aria-hidden="true" data-lucide="log-out" class="w-4 h-4"></i>
         </button>
       </div>
     </aside>
 
     <main class="lg:ml-64 min-h-screen px-4 py-6 sm:px-6 lg:px-10 max-w-[1440px]">
       <div id="toastArea" class="fixed top-4 right-4 z-50 flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)]"></div>
+      <div id="dataLoading" class="hidden items-center gap-2 text-xs font-medium text-slate-600 mb-4" role="status" aria-live="polite">
+        <span class="inline-block w-3.5 h-3.5 border-2 border-slate-300 border-t-blue-600 rounded-full animate-spin" aria-hidden="true"></span>
+        Memuat data...
+      </div>
+      <div id="dataError" class="hidden items-center justify-between gap-3 flex-wrap mb-4 px-4 py-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800" role="alert">
+        <span id="dataErrorMsg">Gagal memuat data dari server.</span>
+        <button type="button" id="retryLoadBtn" class="px-3 py-1.5 text-xs font-medium text-rose-800 bg-white border border-rose-200 rounded-lg hover:bg-rose-100">Coba lagi</button>
+      </div>
 
       <!-- Dashboard -->
       <section id="tab-dashboard" class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Dashboard</h1>
-            <p class="text-sm text-slate-500 mt-0.5">Backup terjadwal MySQL & file (lokal / SFTP) ke Cloudflare R2, S3, dan Google Drive.</p>
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">Dashboard</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Backup terjadwal MySQL & file (lokal / SFTP) ke Cloudflare R2, S3, dan Google Drive.</p>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" id="refreshBtn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50">
-              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <i aria-hidden="true" data-lucide="refresh-cw" class="w-4 h-4"></i>
               <span>Refresh</span>
             </button>
-            <button type="button" id="dashAddJobBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
-              <i data-lucide="plus" class="w-4 h-4"></i>
+            <button type="button" id="dashAddJobBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-slate-800">
+              <i aria-hidden="true" data-lucide="plus" class="w-4 h-4"></i>
               <span>Job Backup</span>
             </button>
           </div>
         </div>
 
         <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Jobs Aktif</div>
+          <div class="bg-white border border-slate-200 rounded-xl p-5 ">
+            <div class="text-xs font-medium text-slate-600">Jobs Aktif</div>
             <div id="statActiveJobs" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0 / 0</div>
-            <p id="statJobBreakdown" class="text-xs text-slate-500 mt-1">MySQL, Files & MikroTik</p>
+            <p id="statJobBreakdown" class="text-xs text-slate-600 mt-1">MySQL, Files & MikroTik</p>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Destinasi Cloud</div>
+          <div class="bg-white border border-slate-200 rounded-xl p-5 ">
+            <div class="text-xs font-medium text-slate-600">Destinasi Cloud</div>
             <div id="statDests" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0</div>
-            <p class="text-xs text-slate-500 mt-1">R2, S3 & Google Drive</p>
+            <p class="text-xs text-slate-600 mt-1">R2, S3 & Google Drive</p>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Backup Sukses</div>
+          <div class="bg-white border border-slate-200 rounded-xl p-5 ">
+            <div class="text-xs font-medium text-slate-600">Backup Sukses</div>
             <div id="statSuccess" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0</div>
-            <p id="statTotalSize" class="text-xs text-slate-500 mt-1">Total 0 B</p>
+            <p id="statTotalSize" class="text-xs text-slate-600 mt-1">Total 0 B</p>
           </div>
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
-            <div class="text-xs font-medium text-slate-500">Gagal / Parsial</div>
+          <div class="bg-white border border-slate-200 rounded-xl p-5 ">
+            <div class="text-xs font-medium text-slate-600">Gagal / Parsial</div>
             <div id="statFailed" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0</div>
-            <p id="statFreeDisk" class="text-xs text-slate-500 mt-1">Sisa disk TMP_DIR: -</p>
+            <p id="statFreeDisk" class="text-xs text-slate-600 mt-1">Sisa disk TMP_DIR: -</p>
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-xl  overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-slate-900">Jadwal Backup Terdekat</h2>
-            <button type="button" data-go-tab="jobs" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">Kelola jadwal →</button>
+            <h3 class="text-sm font-semibold text-slate-900">Jadwal Backup Terdekat</h3>
+            <button type="button" data-go-tab="jobs" class="text-xs font-medium text-blue-600 hover:text-blue-700">Kelola jadwal →</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-100">
                 <tr>
                   <th class="px-5 py-3 font-medium">Nama Job</th>
                   <th class="px-4 py-3 font-medium">Tipe</th>
@@ -209,14 +244,14 @@
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-xl  overflow-hidden">
           <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-slate-900">Aktivitas Backup Terbaru</h2>
-            <button type="button" data-go-tab="runs" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">Semua riwayat →</button>
+            <h3 class="text-sm font-semibold text-slate-900">Aktivitas Backup Terbaru</h3>
+            <button type="button" data-go-tab="runs" class="text-xs font-medium text-blue-600 hover:text-blue-700">Semua riwayat →</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-100">
                 <tr>
                   <th class="px-5 py-3 font-medium">Waktu</th>
                   <th class="px-4 py-3 font-medium">Job</th>
@@ -236,32 +271,32 @@
       <section id="tab-jobs" class="hidden space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Jadwal Backup</h1>
-            <p class="text-sm text-slate-500 mt-0.5">MySQL dikompres ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.sql.gz</code>, file (lokal / SFTP) ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.tar.gz</code>, dan konfigurasi MikroTik ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.rsc.gz</code>.</p>
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">Jadwal Backup</h2>
+            <p class="text-sm text-slate-600 mt-0.5">MySQL dikompres ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.sql.gz</code>, file (lokal / SFTP) ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.tar.gz</code>, dan konfigurasi MikroTik ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.rsc.gz</code>.</p>
           </div>
-          <button type="button" id="addJobBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
-            <i data-lucide="plus" class="w-4 h-4"></i>
+          <button type="button" id="addJobBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-slate-800">
+            <i aria-hidden="true" data-lucide="plus" class="w-4 h-4"></i>
             <span>Tambah Job</span>
           </button>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
           <div class="relative flex-1 max-w-sm">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="jobSearch" placeholder="Cari nama job atau sumber..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+            <i aria-hidden="true" data-lucide="search" class="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="jobSearch" placeholder="Cari nama job atau sumber..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30">
           </div>
           <div class="flex items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 self-start">
-            <button type="button" data-job-filter="all" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 text-white">Semua</button>
+            <button type="button" data-job-filter="all" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white">Semua</button>
             <button type="button" data-job-filter="mysql" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">MySQL</button>
             <button type="button" data-job-filter="files" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Files</button>
             <button type="button" data-job-filter="mikrotik" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">MikroTik</button>
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-xl  overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-100">
                 <tr>
                   <th class="px-5 py-3 font-medium">Nama & Sumber</th>
                   <th class="px-4 py-3 font-medium">Jadwal Cron</th>
@@ -281,11 +316,11 @@
       <section id="tab-destinations" class="hidden space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Destinasi Storage</h1>
-            <p class="text-sm text-slate-500 mt-0.5">Kelola koneksi Cloudflare R2, AWS S3 / MinIO, dan Google Drive.</p>
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">Destinasi Storage</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Kelola koneksi Cloudflare R2, AWS S3 / MinIO, dan Google Drive.</p>
           </div>
-          <button type="button" id="addDestBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
-            <i data-lucide="plus" class="w-4 h-4"></i>
+          <button type="button" id="addDestBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-slate-800">
+            <i aria-hidden="true" data-lucide="plus" class="w-4 h-4"></i>
             <span>Tambah Destinasi</span>
           </button>
         </div>
@@ -297,11 +332,11 @@
       <section id="tab-runs" class="hidden space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 class="text-xl font-semibold tracking-tight text-slate-900">Riwayat & Log</h1>
-            <p class="text-sm text-slate-500 mt-0.5">Detail setiap eksekusi backup terjadwal maupun manual.</p>
+            <h2 class="text-xl font-semibold tracking-tight text-slate-900">Riwayat & Log</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Detail setiap eksekusi backup terjadwal maupun manual.</p>
           </div>
           <div class="flex items-center gap-2">
-            <input type="text" id="runSearch" placeholder="Cari job atau file..." class="text-sm bg-white border border-slate-200 rounded-lg px-3 py-2 w-48 focus:outline-none focus:ring-2 focus:ring-slate-900/10">
+            <input type="text" id="runSearch" placeholder="Cari job atau file..." class="text-sm bg-white border border-slate-200 rounded-lg px-3 py-2 w-48 focus:outline-none focus:ring-2 focus:ring-blue-500/30">
             <select id="runFilterStatus" class="text-sm bg-white border border-slate-200 rounded-lg px-3 py-2">
               <option value="all">Semua Status</option>
               <option value="success">Sukses</option>
@@ -312,10 +347,10 @@
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+        <div class="bg-white border border-slate-200 rounded-xl  overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
-              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+              <thead class="bg-slate-50/70 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-100">
                 <tr>
                   <th class="px-5 py-3 font-medium">Waktu</th>
                   <th class="px-4 py-3 font-medium">Job</th>
@@ -336,28 +371,28 @@
       <!-- Settings & Notifications -->
       <section id="tab-settings" class="hidden space-y-5">
         <div>
-          <h1 class="text-xl font-semibold tracking-tight text-slate-900">Pengaturan</h1>
-          <p class="text-sm text-slate-500 mt-0.5">Notifikasi Telegram / Webhook (WhatsApp gateway) dan batas minimum ruang disk sementara.</p>
+          <h2 class="text-xl font-semibold tracking-tight text-slate-900">Pengaturan</h2>
+          <p class="text-sm text-slate-600 mt-0.5">Notifikasi Telegram / Webhook (WhatsApp gateway) dan batas minimum ruang disk sementara.</p>
         </div>
 
-        <form id="settingsForm" class="bg-white border border-slate-200 rounded-xl shadow-sm p-6 space-y-6 max-w-2xl">
+        <form id="settingsForm" class="bg-white border border-slate-200 rounded-xl  p-6 space-y-6 max-w-2xl">
           <div class="space-y-4">
-            <h2 class="text-sm font-semibold text-slate-900">Batas Disk Sementara (TMP_DIR)</h2>
+            <h3 class="text-sm font-semibold text-slate-900">Batas Disk Sementara (TMP_DIR)</h3>
             <div class="max-w-xs">
-              <label class="block text-xs font-medium text-slate-700 mb-1.5">Minimum Sisa Disk (MB)</label>
+              <label class="block text-xs font-medium text-slate-700 mb-1.5" for="setMinFreeDisk">Minimum Sisa Disk (MB)</label>
               <input type="number" id="setMinFreeDisk" min="0" value="500" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
-              <p class="text-[11px] text-slate-500 mt-1">Backup dibatalkan otomatis jika sisa disk di bawah angka ini (0 = nonaktif).</p>
+              <p class="text-[11px] text-slate-600 mt-1">Backup dibatalkan otomatis jika sisa disk di bawah angka ini (0 = nonaktif).</p>
             </div>
           </div>
 
           <div class="pt-5 border-t border-slate-100 space-y-4">
             <div>
-              <h2 class="text-sm font-semibold text-slate-900">Format Timestamp Nama File Backup</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Dipakai pada nama file arsip backup dan jam pada log run.</p>
+              <h3 class="text-sm font-semibold text-slate-900">Format Timestamp Nama File Backup</h3>
+              <p class="text-xs text-slate-600 mt-0.5">Dipakai pada nama file arsip backup dan jam pada log run.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1.5">Format Timestamp</label>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5" for="setTimestampFormat">Format Timestamp</label>
                 <select id="setTimestampFormat" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
                   <option value="YYYYMMDD-HHmmss">20261224-232400 (default)</option>
                   <option value="YYYY-MM-DD_HH-mm-ss">2026-12-24_23-24-00</option>
@@ -367,11 +402,11 @@
                 </select>
                 <div id="setTimestampCustomWrap" class="hidden mt-2">
                   <input type="text" id="setTimestampCustom" placeholder="YYYYMMDD-HHmmss" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
-                  <p class="text-[11px] text-slate-500 mt-1">Token: YYYY (tahun), YY, MM (bulan), DD (tanggal), HH (jam), mm (menit), ss (detik).</p>
+                  <p class="text-[11px] text-slate-600 mt-1">Token: YYYY (tahun), YY, MM (bulan), DD (tanggal), HH (jam), mm (menit), ss (detik).</p>
                 </div>
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1.5">Zona Waktu</label>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5" for="setTimezone">Zona Waktu</label>
                 <select id="setTimezone" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
                   <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
                   <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
@@ -386,12 +421,12 @@
               </div>
             </div>
             <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">Contoh nama file: <code id="setTimestampPreview" class="font-mono-code text-slate-800">sql-prod-mysql-20261224-232400.sql.gz</code></p>
-            <p class="text-[11px] text-slate-500">Sertakan jam/menit/detik agar nama file unik setiap run.</p>
+            <p class="text-[11px] text-slate-600">Sertakan jam/menit/detik agar nama file unik setiap run.</p>
           </div>
 
           <div class="pt-5 border-t border-slate-100 space-y-4">
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-slate-900">Notifikasi Backup</h2>
+              <h3 class="text-sm font-semibold text-slate-900">Notifikasi Backup</h3>
               <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
                 <input type="checkbox" id="setNotifyEnabled" class="w-4 h-4 rounded border-slate-300">
                 <span>Aktifkan</span>
@@ -405,19 +440,19 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Telegram Bot Token</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="setTgToken">Telegram Bot Token</label>
                 <input type="password" id="setTgToken" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Telegram Chat ID</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="setTgChatID">Telegram Chat ID</label>
                 <input type="text" id="setTgChatID" placeholder="-1001234567890" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Webhook URL (WhatsApp / Discord / Slack)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="setWebhookURL">Webhook URL (WhatsApp / Discord / Slack)</label>
                 <input type="url" id="setWebhookURL" placeholder="https://api.domain.com/webhook/backup" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">Webhook Secret Header (opsional)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="setWebhookSecret">Webhook Secret Header (opsional)</label>
                 <input type="password" id="setWebhookSecret" placeholder="X-GoBackup-Secret" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
               </div>
             </div>
@@ -425,32 +460,35 @@
 
           <div class="pt-4 border-t border-slate-100 flex items-center justify-between flex-wrap gap-2">
             <button type="button" id="testNotifyBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">
-              <i data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Test Notifikasi
+              <i aria-hidden="true" data-lucide="send" class="w-3.5 h-3.5"></i> Kirim Test Notifikasi
             </button>
-            <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Simpan Pengaturan</button>
+            <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Simpan Pengaturan</button>
           </div>
         </form>
 
-        <div class="bg-white border border-slate-200 rounded-xl shadow-sm p-6 max-w-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-white border border-slate-200 rounded-xl  p-6 max-w-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 class="text-sm font-semibold text-slate-900">Cadangan Database Panel (SQLite)</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Unduh snapshot konsisten <code class="font-mono-code bg-slate-100 px-1 rounded">gobackup.db</code> untuk migrasi atau arsip konfigurasi.</p>
+            <h3 class="text-sm font-semibold text-slate-900">Cadangan Database Panel (SQLite)</h3>
+            <p class="text-xs text-slate-600 mt-0.5">Unduh snapshot konsisten <code class="font-mono-code bg-slate-100 px-1 rounded">gobackup.db</code> untuk migrasi atau arsip konfigurasi.</p>
           </div>
           <a href="/api/settings/export-db" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 whitespace-nowrap">
-            <i data-lucide="database" class="w-3.5 h-3.5"></i> Download gobackup.db
+            <i aria-hidden="true" data-lucide="database" class="w-3.5 h-3.5"></i> Download gobackup.db
           </a>
         </div>
       </section>
     </main>
+    <footer class="lg:ml-64 px-4 sm:px-6 lg:px-10 pb-6 pt-2 text-xs text-slate-600">
+      GoBackup Web · backup terjadwal MySQL, file, dan MikroTik
+    </footer>
   </div>
 
   <!-- Job Modal -->
-  <div id="jobModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div id="jobModal" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 id="jobModalTitle" class="text-base font-semibold text-slate-900">Tambah Job Backup</h3>
-        <button type="button" data-close-modal="jobModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <h2 id="jobModalTitle" class="text-base font-semibold text-slate-900">Tambah Job Backup</h2>
+        <button type="button" data-close-modal="jobModal" class="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Tutup">
+          <i aria-hidden="true" data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <form id="jobForm" class="overflow-y-auto px-6 py-5 space-y-5 flex-1">
@@ -458,11 +496,11 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div class="sm:col-span-6">
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Nama Job</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobName">Nama Job</label>
             <input type="text" id="jobName" required placeholder="mis: mysql-billing-prod" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
           </div>
           <div class="sm:col-span-4">
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Tipe Backup</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobType">Tipe Backup</label>
             <select id="jobType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
               <option value="mysql">MySQL (.sql.gz)</option>
               <option value="files">File / Folder (.tar.gz)</option>
@@ -479,7 +517,7 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
           <div class="sm:col-span-5">
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Preset Jadwal</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobPreset">Preset Jadwal</label>
             <select id="jobPreset" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
               <option value="0 2 * * *">Harian 02:00</option>
               <option value="0 */6 * * *">Setiap 6 Jam</option>
@@ -489,39 +527,39 @@
             </select>
           </div>
           <div class="sm:col-span-4">
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Ekspresi Cron</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobSchedule">Ekspresi Cron</label>
             <input type="text" id="jobSchedule" required value="0 2 * * *" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
           </div>
           <div class="sm:col-span-3">
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Retensi (N terbaru)</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobRetention">Retensi (N terbaru)</label>
             <input type="number" id="jobRetention" min="0" value="7" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
           </div>
         </div>
 
         <div id="mysqlFields" class="pt-4 border-t border-slate-100 space-y-4">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Konfigurasi MySQL (mysqldump → gzip)</span>
-            <button type="button" id="testMySQLBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full">Test Koneksi MySQL</button>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Konfigurasi MySQL (mysqldump → gzip)</span>
+            <button type="button" id="testMySQLBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg">Test Koneksi MySQL</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div class="sm:col-span-5">
-              <label class="block text-xs font-medium text-slate-600 mb-1">Host</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="mysqlHost">Host</label>
               <input type="text" id="mysqlHost" value="127.0.0.1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-slate-600 mb-1">Port</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="mysqlPort">Port</label>
               <input type="number" id="mysqlPort" value="3306" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div class="sm:col-span-5">
-              <label class="block text-xs font-medium text-slate-600 mb-1">Database (kosong/* = semua DB)</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="mysqlDB">Database (kosong/* = semua DB)</label>
               <input type="text" id="mysqlDB" placeholder="db1, db2 atau *" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div class="sm:col-span-6">
-              <label class="block text-xs font-medium text-slate-600 mb-1">User</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="mysqlUser">User</label>
               <input type="text" id="mysqlUser" placeholder="root / backup_user" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div class="sm:col-span-6">
-              <label class="block text-xs font-medium text-slate-600 mb-1">Password</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="mysqlPass">Password</label>
               <input type="password" id="mysqlPass" placeholder="Kosongkan jika tidak diubah" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
           </div>
@@ -532,16 +570,16 @@
             <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mysqlEvents" checked class="rounded border-slate-300"> --events</label>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Extra Args (opsional)</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="mysqlExtra">Extra Args (opsional)</label>
             <input type="text" id="mysqlExtra" placeholder="mis: --no-tablespaces" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
               <label class="block text-xs font-medium text-slate-600">Kecualikan Data Tabel (opsional)</label>
-              <button type="button" id="mysqlScanTablesBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1 rounded-full">Scan Tabel</button>
+              <button type="button" id="mysqlScanTablesBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg">Scan Tabel</button>
             </div>
             <input type="text" id="mysqlExcludeData" placeholder="mis: db1.metrics, db1.logs" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
-            <p class="text-[11px] text-slate-500 mt-1">Tabel di sini hanya disimpan strukturnya (CREATE TABLE), data/barisnya tidak ikut di-dump. Pisahkan dengan koma. Kalau kolom Database diisi satu nama DB, cukup tulis nama tabelnya.</p>
+            <p class="text-[11px] text-slate-600 mt-1">Tabel di sini hanya disimpan strukturnya (CREATE TABLE), data/barisnya tidak ikut di-dump. Pisahkan dengan koma. Kalau kolom Database diisi satu nama DB, cukup tulis nama tabelnya.</p>
             <div id="mysqlTablesPanel" class="hidden mt-2 border border-slate-200 rounded-lg bg-slate-50">
               <div class="p-2 border-b border-slate-200 flex items-center gap-2">
                 <input type="text" id="mysqlTablesSearch" placeholder="Cari tabel..." class="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white">
@@ -554,94 +592,94 @@
 
         <div id="filesFields" class="hidden pt-4 border-t border-slate-100 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Konfigurasi File / Direktori (tar.gz)</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Konfigurasi File / Direktori (tar.gz)</span>
             <select id="filesSourceMode" class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1">
               <option value="local">Path Lokal / Mount</option>
               <option value="sftp">Remote SFTP / SSH</option>
             </select>
           </div>
           <div id="localFileFields">
-            <label class="block text-xs font-medium text-slate-600 mb-1">Source Path Lokal</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="filesSource">Source Path Lokal</label>
             <input type="text" id="filesSource" placeholder="/var/www/app/storage" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
           </div>
           <div id="sftpFileFields" class="hidden space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div class="sm:col-span-5">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Host / IP VPS Remote</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpHost">Host / IP VPS Remote</label>
                 <input type="text" id="sftpHost" placeholder="103.x.x.x" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Port</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpPort">Port</label>
                 <input type="number" id="sftpPort" value="22" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-5">
-                <label class="block text-xs font-medium text-slate-600 mb-1">User SSH</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpUser">User SSH</label>
                 <input type="text" id="sftpUser" placeholder="root / ubuntu" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-6">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Remote Path</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpRemotePath">Remote Path</label>
                 <input type="text" id="sftpRemotePath" placeholder="/var/www/app/storage" class="w-full px-3 py-2 text-sm font-mono-code bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-6">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Password SSH (kosongkan jika tetap)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpPassword">Password SSH (kosongkan jika tetap)</label>
                 <input type="password" id="sftpPassword" placeholder="Kosongkan jika pakai Key" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-12">
-                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Private Key PEM (opsional)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpPrivateKey">SSH Private Key PEM (opsional)</label>
                 <textarea id="sftpPrivateKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- (kosongkan jika tetap)" class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
               </div>
               <div class="sm:col-span-12">
-                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Key Passphrase (opsional, jika private key terenkripsi)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpKeyPassphrase">SSH Key Passphrase (opsional, jika private key terenkripsi)</label>
                 <input type="password" id="sftpKeyPassphrase" placeholder="Kosongkan jika key tanpa passphrase atau tidak diubah" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-12">
-                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Known Hosts (opsional, untuk verifikasi host key ketat)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="sftpKnownHosts">SSH Known Hosts (opsional, untuk verifikasi host key ketat)</label>
                 <textarea id="sftpKnownHosts" rows="2" placeholder="103.x.x.x ssh-ed25519 AAAA..." class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
               </div>
               <div class="sm:col-span-12 flex justify-end">
-                <button type="button" id="testSFTPBtn" class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg">Test Koneksi SFTP</button>
+                <button type="button" id="testSFTPBtn" class="inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-lg">Test Koneksi SFTP</button>
               </div>
             </div>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Exclude Patterns (pisahkan koma)</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="filesExcludes">Exclude Patterns (pisahkan koma)</label>
             <input type="text" id="filesExcludes" placeholder="node_modules, .git, *.log, cache" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
           </div>
         </div>
 
         <div id="mikrotikFields" class="hidden pt-4 border-t border-slate-100 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Konfigurasi MikroTik (SSH → /export → .rsc.gz)</span>
-            <button type="button" id="testMikroTikBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full">Test Koneksi MikroTik</button>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Konfigurasi MikroTik (SSH → /export → .rsc.gz)</span>
+            <button type="button" id="testMikroTikBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg">Test Koneksi MikroTik</button>
           </div>
           <div class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div class="sm:col-span-5">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Host / IP Router</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mikrotikHost">Host / IP Router</label>
                 <input type="text" id="mikrotikHost" placeholder="192.168.88.1 atau router.domain.id" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Port SSH</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mikrotikPort">Port SSH</label>
                 <input type="number" id="mikrotikPort" value="22" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-5">
-                <label class="block text-xs font-medium text-slate-600 mb-1">User RouterOS</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mikrotikUser">User RouterOS</label>
                 <input type="text" id="mikrotikUser" value="admin" placeholder="admin / backup" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-12">
-                <label class="block text-xs font-medium text-slate-600 mb-1">Password SSH (kosongkan jika pakai Key / tidak diubah)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mikrotikPassword">Password SSH (kosongkan jika pakai Key / tidak diubah)</label>
                 <input type="password" id="mikrotikPassword" placeholder="Kosongkan jika pakai Key" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-12">
-                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Private Key PEM (opsional)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mikrotikPrivateKey">SSH Private Key PEM (opsional)</label>
                 <textarea id="mikrotikPrivateKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- (kosongkan jika tetap)" class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
               </div>
               <div class="sm:col-span-12">
-                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Key Passphrase (opsional, jika private key terenkripsi)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mikrotikKeyPassphrase">SSH Key Passphrase (opsional, jika private key terenkripsi)</label>
                 <input type="password" id="mikrotikKeyPassphrase" placeholder="Kosongkan jika key tanpa passphrase atau tidak diubah" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
               </div>
               <div class="sm:col-span-12">
-                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Known Hosts (opsional, untuk verifikasi host key ketat)</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="mikrotikKnownHosts">SSH Known Hosts (opsional, untuk verifikasi host key ketat)</label>
                 <textarea id="mikrotikKnownHosts" rows="2" placeholder="192.168.88.1 ssh-ed25519 AAAA..." class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
               </div>
             </div>
@@ -649,7 +687,7 @@
               <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mikrotikFullConfig" class="rounded border-slate-300"> Export penuh (tanpa compact)</label>
               <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mikrotikShowSensitive" class="rounded border-slate-300"> Sertakan data sensitif (show-sensitive)</label>
             </div>
-            <p class="text-[11px] text-slate-500">Default: <code class="font-mono-code">/export compact</code> (tanpa password/secret). Opsi show-sensitive butuh RouterOS v7 dan file backup akan berisi password/secret router.</p>
+            <p class="text-[11px] text-slate-600">Default: <code class="font-mono-code">/export compact</code> (tanpa password/secret). Opsi show-sensitive butuh RouterOS v7 dan file backup akan berisi password/secret router.</p>
           </div>
         </div>
 
@@ -660,41 +698,41 @@
           </label>
           <div id="encryptKeyWrap" class="hidden">
             <input type="password" id="jobEncryptKey" placeholder="Passphrase enkripsi (kosongkan jika tidak diubah)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
-            <p class="text-[11px] text-slate-500 mt-1">Simpan passphrase ini di tempat aman; tanpa passphrase file .enc tidak bisa didekripsi.</p>
+            <p class="text-[11px] text-slate-600 mt-1">Simpan passphrase ini di tempat aman; tanpa passphrase file .enc tidak bisa didekripsi.</p>
           </div>
         </div>
 
         <div class="pt-4 border-t border-slate-100">
-          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Destinasi Upload (multi-select)</label>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2.5">Destinasi Upload (multi-select)</label>
           <div id="jobDestCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
           <button type="button" data-close-modal="jobModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
-          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Simpan Job</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Simpan Job</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Destination Modal -->
-  <div id="destModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div id="destModal" role="dialog" aria-modal="true" aria-labelledby="destModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 id="destModalTitle" class="text-base font-semibold text-slate-900">Tambah Destinasi Storage</h3>
-        <button type="button" data-close-modal="destModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <h2 id="destModalTitle" class="text-base font-semibold text-slate-900">Tambah Destinasi Storage</h2>
+        <button type="button" data-close-modal="destModal" class="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Tutup">
+          <i aria-hidden="true" data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <form id="destForm" class="overflow-y-auto px-6 py-5 space-y-4 flex-1">
         <input type="hidden" id="destId">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Nama Destinasi</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="destName">Nama Destinasi</label>
             <input type="text" id="destName" required placeholder="mis: R2 Utama" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-700 mb-1.5">Tipe Storage</label>
+            <label class="block text-xs font-medium text-slate-700 mb-1.5" for="destType">Tipe Storage</label>
             <select id="destType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
               <option value="r2">Cloudflare R2</option>
               <option value="s3">AWS S3 / S3-Compatible</option>
@@ -706,29 +744,29 @@
         <div id="s3Fields" class="space-y-3 pt-2">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="sm:col-span-2">
-              <label class="block text-xs font-medium text-slate-600 mb-1">Endpoint URL</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="destEndpoint">Endpoint URL</label>
               <input type="text" id="destEndpoint" placeholder="https://<account_id>.r2.cloudflarestorage.com" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Region</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="destRegion">Region</label>
               <input type="text" id="destRegion" placeholder="auto" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Bucket</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="destBucket">Bucket</label>
               <input type="text" id="destBucket" placeholder="prod-backups" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Prefix Folder (opsional)</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="destPrefix">Prefix Folder (opsional)</label>
               <input type="text" id="destPrefix" placeholder="vps-sg1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Access Key ID</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="destAccessKey">Access Key ID</label>
               <input type="text" id="destAccessKey" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
             <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Secret Access Key</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1" for="destSecretKey">Secret Access Key</label>
               <input type="password" id="destSecretKey" placeholder="Biarkan kosong jika tetap" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
             </div>
           </div>
@@ -740,26 +778,26 @@
 
         <div id="gdriveFields" class="hidden space-y-3 pt-2">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Folder ID Google Drive</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="destFolderID">Folder ID Google Drive</label>
             <input type="text" id="destFolderID" placeholder="1A2B3C4D5E..." class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
-            <p class="text-[11px] text-slate-500 mt-1">Share folder (Editor) ke <code class="font-mono-code">client_email</code> Service Account, atau hubungkan via OAuth akun Google di bawah.</p>
+            <p class="text-[11px] text-slate-600 mt-1">Share folder (Editor) ke <code class="font-mono-code">client_email</code> Service Account, atau hubungkan via OAuth akun Google di bawah.</p>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Service Account JSON</label>
+            <label class="block text-xs font-medium text-slate-600 mb-1" for="destSAJSON">Service Account JSON</label>
             <textarea id="destSAJSON" rows="5" placeholder='{"type":"service_account",...} (kosongkan jika tetap)' class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg"></textarea>
           </div>
           <div class="pt-3 border-t border-slate-100 space-y-3">
             <div>
-              <h4 class="text-xs font-semibold text-slate-700">OAuth Akun Google (opsional, untuk Drive pribadi)</h4>
-              <p class="text-[11px] text-slate-500 mt-0.5">Pakai ini kalau folder ada di Drive Saya pribadi — service account tidak punya kuota penyimpanan. Isi OAuth Client ID + Client Secret dari Google Cloud Console (tipe Web application), daftarkan Redirect URI di bawah di Authorized redirect URIs, lalu klik Hubungkan Google Drive.</p>
+              <h3 class="text-xs font-semibold text-slate-700">OAuth Akun Google (opsional, untuk Drive pribadi)</h3>
+              <p class="text-[11px] text-slate-600 mt-0.5">Pakai ini kalau folder ada di Drive Saya pribadi: service account tidak punya kuota penyimpanan. Isi OAuth Client ID + Client Secret dari Google Cloud Console (tipe Web application), daftarkan Redirect URI di bawah di Authorized redirect URIs, lalu klik Hubungkan Google Drive.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">OAuth Client ID</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="destOAuthClientID">OAuth Client ID</label>
                 <input type="text" id="destOAuthClientID" placeholder="xxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">OAuth Client Secret</label>
+                <label class="block text-xs font-medium text-slate-600 mb-1" for="destOAuthClientSecret">OAuth Client Secret</label>
                 <input type="password" id="destOAuthClientSecret" placeholder="Kosongkan jika tetap" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
               </div>
             </div>
@@ -771,31 +809,31 @@
               </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" id="gdriveConnectBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Hubungkan Google Drive</button>
+              <button type="button" id="gdriveConnectBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Hubungkan Google Drive</button>
               <button type="button" id="gdriveDisconnectBtn" class="hidden px-3 py-2 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100">Putuskan OAuth</button>
-              <span id="gdriveOAuthStatus" class="text-[11px] text-slate-500"></span>
+              <span id="gdriveOAuthStatus" class="text-[11px] text-slate-600"></span>
             </div>
           </div>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
           <button type="button" data-close-modal="destModal" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
-          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Simpan Destinasi</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Simpan Destinasi</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- Log Modal -->
-  <div id="logModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div id="logModal" role="dialog" aria-modal="true" aria-labelledby="logModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h3 id="logModalTitle" class="text-base font-semibold text-slate-900">Detail Log</h3>
-          <p id="logModalMeta" class="text-xs text-slate-500 mt-0.5"></p>
+          <h2 id="logModalTitle" class="text-base font-semibold text-slate-900">Detail Log</h2>
+          <p id="logModalMeta" class="text-xs text-slate-600 mt-0.5"></p>
         </div>
-        <button type="button" data-close-modal="logModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" data-close-modal="logModal" class="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Tutup">
+          <i aria-hidden="true" data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="p-5">
@@ -803,17 +841,17 @@
       </div>
       <div class="px-6 py-3.5 border-t border-slate-100 flex items-center justify-end gap-2 bg-slate-50/50">
         <button type="button" id="copyLogBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">
-          <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Log
+          <i aria-hidden="true" data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Log
         </button>
-        <button type="button" data-close-modal="logModal" class="px-3.5 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Tutup</button>
+        <button type="button" data-close-modal="logModal" class="px-3.5 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Tutup</button>
       </div>
     </div>
   </div>
 
   <!-- Confirm Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6">
-      <h3 class="text-sm font-semibold text-slate-900">Konfirmasi Hapus</h3>
+      <h2 id="confirmModalTitle" class="text-sm font-semibold text-slate-900">Konfirmasi Hapus</h2>
       <p id="confirmModalBody" class="text-sm text-slate-600 mt-1.5"></p>
       <div class="mt-5 flex items-center justify-end gap-2">
         <button type="button" data-close-modal="confirmModal" class="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
@@ -824,20 +862,20 @@
 
 
   <!-- Cloud Files Browser Modal -->
-  <div id="filesModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div id="filesModal" role="dialog" aria-modal="true" aria-labelledby="filesModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h3 id="filesModalTitle" class="text-base font-semibold text-slate-900">Daftar Backup Cloud</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Klik Download untuk mengunduh arsip langsung dari storage.</p>
+          <h2 id="filesModalTitle" class="text-base font-semibold text-slate-900">Daftar Backup Cloud</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Klik Download untuk mengunduh arsip langsung dari storage.</p>
         </div>
-        <button type="button" data-close-modal="filesModal" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button type="button" data-close-modal="filesModal" class="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Tutup">
+          <i aria-hidden="true" data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
       <div class="overflow-y-auto flex-1">
         <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-100">
+          <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-100">
             <tr>
               <th class="px-5 py-3 font-medium">Nama File</th>
               <th class="px-4 py-3 font-medium">Ukuran</th>
@@ -860,17 +898,57 @@
     let scannedMysqlTables = [];
     const VALID_TABS = ['dashboard', 'jobs', 'destinations', 'runs', 'settings'];
 
+    let modalPrevFocus = null;
+    const MODAL_IDS = ['confirmModal', 'filesModal', 'logModal', 'destModal', 'jobModal'];
+    function currentOpenModal() {
+      for (const id of MODAL_IDS) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) return el;
+      }
+      return null;
+    }
     function openModal(id) {
       const el = document.getElementById(id);
+      if (!currentOpenModal()) modalPrevFocus = document.activeElement;
       el.classList.remove('hidden');
       el.classList.add('flex');
+      const focusables = el.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      requestAnimationFrame(() => { (focusables[0] || el).focus(); });
     }
     function closeModal(id) {
       if (id === 'logModal') stopLogStream();
       const el = document.getElementById(id);
       el.classList.add('hidden');
       el.classList.remove('flex');
+      if (!currentOpenModal()) {
+        if (modalPrevFocus && document.contains(modalPrevFocus)) modalPrevFocus.focus();
+        modalPrevFocus = null;
+      }
     }
+    document.addEventListener('keydown', (e) => {
+      const modal = currentOpenModal();
+      if (!modal) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal(modal.id);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')).filter(el => el.offsetParent !== null);
+      if (!focusables.length) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
     function refreshIcons() {
       if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
     }
@@ -886,6 +964,7 @@
       document.getElementById('loginForm').addEventListener('submit', submitLogin);
       document.getElementById('logoutBtn').addEventListener('click', logout);
       document.getElementById('refreshBtn').addEventListener('click', loadAll);
+      document.getElementById('retryLoadBtn').addEventListener('click', loadAll);
 
       document.getElementById('sidebarNav').addEventListener('click', (e) => {
         const btn = e.target.closest('[data-tab]');
@@ -916,7 +995,7 @@
           jobFilter = btn.dataset.jobFilter;
           document.querySelectorAll('.job-filter-btn').forEach(b => {
             b.className = b.dataset.jobFilter === jobFilter
-              ? 'job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 text-white'
+              ? 'job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white'
               : 'job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
           });
           renderJobs();
@@ -1112,7 +1191,7 @@
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('#sidebarNav .nav-btn').forEach(btn => {
         btn.className = btn.dataset.tab === tab
-          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-900 transition-colors'
+          ? 'nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-blue-50 text-blue-700 transition-colors'
           : 'nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors';
       });
       if (!fromUrl) {
@@ -1129,7 +1208,7 @@
 
     function toast(msg, type = 'success') {
       const tones = {
-        success: 'bg-slate-900 text-white border-slate-800',
+        success: 'bg-blue-600 text-white border-blue-700',
         info: 'bg-white text-slate-800 border-slate-200',
         warning: 'bg-amber-50 text-amber-900 border-amber-200',
         danger: 'bg-rose-600 text-white border-rose-700'
@@ -1161,32 +1240,40 @@
       if (s === 'success') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Sukses</span>';
       if (s === 'partial') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/70"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Parsial</span>';
       if (s === 'failed') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200/70"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Gagal</span>';
-      if (s === 'running') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 animate-pulse"></span>Berjalan</span>';
+      if (s === 'running') return '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/70"><span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>Berjalan</span>';
       return `<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">${esc(s)}</span>`;
     }
     function typePill(t) {
-      if (t === 'mysql') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">MySQL</span>';
-      if (t === 'files') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Files</span>';
-      if (t === 'mikrotik') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-100">MikroTik</span>';
-      if (t === 'r2') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-100">Cloudflare R2</span>';
-      if (t === 's3') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-100">AWS S3</span>';
-      if (t === 'gdrive') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Google Drive</span>';
-      return `<span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-100 text-slate-600">${esc(t)}</span>`;
+      const labels = { mysql: 'MySQL', files: 'Files', mikrotik: 'MikroTik', r2: 'Cloudflare R2', s3: 'AWS S3', gdrive: 'Google Drive' };
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">${esc(labels[t] || t)}</span>`;
     }
 
+    let loadedOnce = false;
     async function loadAll() {
-      const [dashRes, destRes, jobRes, runRes, setRes] = await Promise.all([
-        fetch('/api/dashboard'),
-        fetch('/api/destinations'),
-        fetch('/api/jobs'),
-        fetch('/api/runs?limit=150'),
-        fetch('/api/settings')
-      ]);
-      if (dashRes.status === 401) return checkAuth();
-      const dash = await dashRes.json();
-      state.destinations = await destRes.json();
-      state.jobs = await jobRes.json();
-      state.runs = await runRes.json();
+      const loadingEl = document.getElementById('dataLoading');
+      const errorEl = document.getElementById('dataError');
+      if (!loadedOnce) {
+        loadingEl.classList.remove('hidden');
+        loadingEl.classList.add('flex');
+      }
+      errorEl.classList.add('hidden');
+      errorEl.classList.remove('flex');
+      try {
+        const [dashRes, destRes, jobRes, runRes, setRes] = await Promise.all([
+          fetch('/api/dashboard'),
+          fetch('/api/destinations'),
+          fetch('/api/jobs'),
+          fetch('/api/runs?limit=150'),
+          fetch('/api/settings')
+        ]);
+        if (dashRes.status === 401) return checkAuth();
+        if (!dashRes.ok || !destRes.ok || !jobRes.ok || !runRes.ok) {
+          throw new Error(`server mengembalikan status ${dashRes.status} / ${destRes.status} / ${jobRes.status} / ${runRes.status}`);
+        }
+        const dash = await dashRes.json();
+        state.destinations = await destRes.json();
+        state.jobs = await jobRes.json();
+        state.runs = await runRes.json();
 
       const mysqlCount = state.jobs.filter(j => j.type === 'mysql').length;
       const fileCount = state.jobs.filter(j => j.type === 'files').length;
@@ -1236,13 +1323,22 @@
       renderDestinations();
       renderRuns();
       refreshIcons();
+      loadedOnce = true;
+      } catch (err) {
+        document.getElementById('dataErrorMsg').textContent = 'Gagal memuat data: ' + (err && err.message ? err.message : 'kesalahan jaringan');
+        errorEl.classList.remove('hidden');
+        errorEl.classList.add('flex');
+      } finally {
+        loadingEl.classList.add('hidden');
+        loadingEl.classList.remove('flex');
+      }
     }
 
     function renderDashboard(dash) {
       const destMap = Object.fromEntries(state.destinations.map(d => [d.id, d.name]));
       const jb = document.getElementById('dashJobsBody');
       if (!dash.jobs.length) {
-        jb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada job backup. Tambahkan destinasi lalu buat job MySQL, File, atau MikroTik.</td></tr>';
+        jb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-600 text-sm">Belum ada job backup. Tambahkan destinasi lalu buat job MySQL, File, atau MikroTik.</td></tr>';
       } else {
         jb.innerHTML = dash.jobs.map(j => {
           const dests = (j.destination_ids || []).map(id => destMap[id]).filter(Boolean).join(', ') || '-';
@@ -1252,10 +1348,10 @@
               <td class="px-4 py-3.5">${typePill(j.type)}</td>
               <td class="px-4 py-3.5"><code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(j.schedule || '-')}</code></td>
               <td class="px-4 py-3.5 text-xs text-slate-600">${j.enabled ? fmtTime(j.next_run) : 'Nonaktif'}</td>
-              <td class="px-4 py-3.5 text-xs text-slate-500">${esc(dests)}</td>
+              <td class="px-4 py-3.5 text-xs text-slate-600">${esc(dests)}</td>
               <td class="px-5 py-3.5 text-right">
-                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-900 hover:text-white disabled:opacity-50">
-                  <i data-lucide="play" class="w-3 h-3"></i> Run Now
+                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-600 hover:text-white disabled:opacity-50">
+                  <i aria-hidden="true" data-lucide="play" class="w-3 h-3"></i> Run Now
                 </button>
               </td>
             </tr>`;
@@ -1263,14 +1359,14 @@
       }
       const rb = document.getElementById('dashRunsBody');
       if (!dash.recent_runs.length) {
-        rb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada riwayat backup.</td></tr>';
+        rb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-600 text-sm">Belum ada riwayat backup.</td></tr>';
       } else {
         rb.innerHTML = dash.recent_runs.slice(0, 6).map(r => `
           <tr class="hover:bg-slate-50/70">
-            <td class="px-5 py-3 text-xs text-slate-500">${fmtTime(r.started_at)}</td>
+            <td class="px-5 py-3 text-xs text-slate-600">${fmtTime(r.started_at)}</td>
             <td class="px-4 py-3 font-medium text-slate-900">${esc(r.job_name)}</td>
             <td class="px-4 py-3 text-xs text-slate-600 font-mono-code">${fmtBytes(r.size_bytes)}</td>
-            <td class="px-4 py-3 text-xs text-slate-500">${r.duration_ms ? (r.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
+            <td class="px-4 py-3 text-xs text-slate-600">${r.duration_ms ? (r.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
             <td class="px-4 py-3">${statusPill(r.status)}</td>
             <td class="px-5 py-3 text-right">
               <button type="button" data-action="show-log" data-id="${esc(r.id)}" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-md hover:bg-slate-100">Lihat Log</button>
@@ -1288,7 +1384,7 @@
       });
       const tb = document.getElementById('jobsTableBody');
       if (!list.length) {
-        tb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Tidak ada job backup.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-600 text-sm">Tidak ada job backup.</td></tr>';
         return;
       }
       const destMap = Object.fromEntries(state.destinations.map(d => [d.id, d.name]));
@@ -1303,22 +1399,22 @@
           <tr class="hover:bg-slate-50/70">
             <td class="px-5 py-3.5">
               <div class="flex items-center gap-2"><span class="font-medium text-slate-900">${esc(j.name)}</span>${typePill(j.type)}</div>
-              <div class="text-xs text-slate-500 font-mono-code mt-0.5">${esc(src)}</div>
+              <div class="text-xs text-slate-600 font-mono-code mt-0.5">${esc(src)}</div>
             </td>
             <td class="px-4 py-3.5">
               <code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(j.schedule || '-')}</code>
-              <div class="text-[11px] text-slate-500 mt-0.5">${j.enabled && j.next_run ? 'Next: ' + fmtTime(j.next_run) : (j.enabled ? 'Aktif' : 'Dijeda')}</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">${j.enabled && j.next_run ? 'Next: ' + fmtTime(j.next_run) : (j.enabled ? 'Aktif' : 'Dijeda')}</div>
             </td>
             <td class="px-4 py-3.5 text-xs text-slate-600">${destNames}</td>
             <td class="px-4 py-3.5 text-xs text-slate-600">${j.retention_count > 0 ? j.retention_count + ' terbaru' : 'Simpan semua'}</td>
             <td class="px-4 py-3.5">
-              <button type="button" data-action="toggle-job" data-id="${esc(j.id)}" class="px-2.5 py-1 rounded-full text-xs font-medium border ${j.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}">${j.enabled ? 'Aktif' : 'Nonaktif'}</button>
+              <button type="button" data-action="toggle-job" data-id="${esc(j.id)}" class="px-2.5 py-1 rounded-full text-xs font-medium border ${j.enabled ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${j.enabled ? 'Aktif' : 'Nonaktif'}</button>
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-900 hover:text-white disabled:opacity-40"><i data-lucide="play" class="w-4 h-4"></i></button>
-                <button type="button" data-action="edit-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                <button type="button" data-action="delete-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"><i aria-hidden="true" data-lucide="play" class="w-4 h-4"></i></button>
+                <button type="button" data-action="edit-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"><i aria-hidden="true" data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button type="button" data-action="delete-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50"><i aria-hidden="true" data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </td>
           </tr>`;
@@ -1329,31 +1425,31 @@
     function renderDestinations() {
       const grid = document.getElementById('destsGrid');
       if (!state.destinations.length) {
-        grid.innerHTML = '<div class="col-span-full bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-400">Belum ada destinasi storage.</div>';
+        grid.innerHTML = '<div class="col-span-full bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-600">Belum ada destinasi storage.</div>';
         return;
       }
       grid.innerHTML = state.destinations.map(d => {
         const target = d.type === 'gdrive' ? d.folder_id : d.bucket;
         const meta = d.type === 'gdrive' ? 'Service Account JSON' : `${d.region || 'auto'}${d.prefix ? ' · /' + d.prefix : ''}`;
         return `
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="bg-white border border-slate-200 rounded-xl p-5  flex flex-col justify-between gap-4">
             <div>
               <div class="flex items-start justify-between gap-2">
                 <h3 class="font-semibold text-slate-900 text-sm">${esc(d.name)}</h3>${typePill(d.type)}
               </div>
               <div class="mt-3 space-y-1.5 text-xs">
-                <div class="flex items-center justify-between gap-2"><span class="text-slate-500">${d.type === 'gdrive' ? 'Folder ID' : 'Bucket'}</span><code class="font-mono-code bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded truncate max-w-[180px]">${esc(target || '-')}</code></div>
-                <div class="flex items-center justify-between gap-2"><span class="text-slate-500">Detail</span><span class="text-slate-700 truncate max-w-[180px]">${esc(meta)}</span></div>
+                <div class="flex items-center justify-between gap-2"><span class="text-slate-600">${d.type === 'gdrive' ? 'Folder ID' : 'Bucket'}</span><code class="font-mono-code bg-slate-100 text-slate-800 px-1.5 py-0.5 rounded truncate max-w-[180px]">${esc(target || '-')}</code></div>
+                <div class="flex items-center justify-between gap-2"><span class="text-slate-600">Detail</span><span class="text-slate-700 truncate max-w-[180px]">${esc(meta)}</span></div>
               </div>
             </div>
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
               <div class="inline-flex items-center gap-1.5">
-                <button type="button" data-action="test-dest" data-id="${esc(d.id)}" class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1.5 rounded-lg"><i data-lucide="plug" class="w-3.5 h-3.5"></i> Test</button>
-                <button type="button" data-action="browse-dest" data-id="${esc(d.id)}" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg"><i data-lucide="folder-open" class="w-3.5 h-3.5"></i> File</button>
+                <button type="button" data-action="test-dest" data-id="${esc(d.id)}" class="inline-flex items-center gap-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg"><i aria-hidden="true" data-lucide="plug" class="w-3.5 h-3.5"></i> Test</button>
+                <button type="button" data-action="browse-dest" data-id="${esc(d.id)}" class="inline-flex items-center gap-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg"><i aria-hidden="true" data-lucide="folder-open" class="w-3.5 h-3.5"></i> File</button>
               </div>
               <div class="inline-flex items-center gap-1">
-                <button type="button" data-action="edit-dest" data-id="${esc(d.id)}" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                <button type="button" data-action="delete-dest" data-id="${esc(d.id)}" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                <button type="button" data-action="edit-dest" data-id="${esc(d.id)}" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"><i aria-hidden="true" data-lucide="pencil" class="w-4 h-4"></i></button>
+                <button type="button" data-action="delete-dest" data-id="${esc(d.id)}" class="p-1.5 rounded-lg text-slate-600 hover:bg-rose-50 hover:text-rose-600"><i aria-hidden="true" data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>
           </div>`;
@@ -1371,20 +1467,20 @@
       });
       const tb = document.getElementById('runsTableBody');
       if (!list.length) {
-        tb.innerHTML = '<tr><td colspan="8" class="px-5 py-10 text-center text-slate-400 text-sm">Tidak ada riwayat.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="8" class="px-5 py-10 text-center text-slate-600 text-sm">Tidak ada riwayat.</td></tr>';
         return;
       }
       tb.innerHTML = list.map(r => `
         <tr class="hover:bg-slate-50/70">
-          <td class="px-5 py-3 text-xs text-slate-500 whitespace-nowrap">${fmtTime(r.started_at)}</td>
+          <td class="px-5 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtTime(r.started_at)}</td>
           <td class="px-4 py-3 font-medium text-slate-900">${esc(r.job_name)}</td>
           <td class="px-4 py-3"><span class="text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${esc(r.trigger)}</span></td>
           <td class="px-4 py-3 text-xs font-mono-code text-slate-600 max-w-[260px]">
             <div class="truncate" title="${esc(r.filename || '')}">${esc(r.filename || '-')}</div>
-            ${r.checksum_sha256 ? `<div class="text-[10px] text-emerald-700 mt-0.5 truncate" title="SHA-256: ${esc(r.checksum_sha256)}">sha256: ${esc(r.checksum_sha256.slice(0, 12))}…</div>` : ''}
+            ${r.checksum_sha256 ? `<div class="text-[10px] text-slate-600 mt-0.5 truncate" title="SHA-256: ${esc(r.checksum_sha256)}">sha256: ${esc(r.checksum_sha256.slice(0, 12))}…</div>` : ''}
           </td>
           <td class="px-4 py-3 text-xs text-slate-600 font-mono-code whitespace-nowrap">${fmtBytes(r.size_bytes)}</td>
-          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${r.duration_ms ? (r.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${r.duration_ms ? (r.duration_ms / 1000).toFixed(1) + 's' : '-'}</td>
           <td class="px-4 py-3">${statusPill(r.status)}</td>
           <td class="px-5 py-3 text-right"><button type="button" data-action="show-log" data-id="${esc(r.id)}" class="text-xs font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-md hover:bg-slate-100">Log</button></td>
         </tr>`).join('');
@@ -1650,7 +1746,7 @@
           <label class="flex items-center gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs">
             <input type="checkbox" class="job-dest-cb rounded border-slate-300" value="${esc(d.id)}" ${selected.includes(d.id) ? 'checked' : ''}>
             <span class="font-medium text-slate-800">${esc(d.name)}</span>
-            <span class="ml-auto text-[10px] uppercase text-slate-400">${esc(d.type)}</span>
+            <span class="ml-auto text-[10px] uppercase text-slate-600">${esc(d.type)}</span>
           </label>`).join('');
       }
       toggleJobFields();
@@ -1946,7 +2042,7 @@
       const q = document.getElementById('mysqlTablesSearch').value.trim().toLowerCase();
       const rows = scannedMysqlTables.filter(t => !q || t.table.toLowerCase().includes(q) || (t.database + '.' + t.table).toLowerCase().includes(q));
       if (!rows.length) {
-        list.innerHTML = '<div class="text-xs text-slate-500 p-2">Tidak ada tabel yang cocok.</div>';
+        list.innerHTML = '<div class="text-xs text-slate-600 p-2">Tidak ada tabel yang cocok.</div>';
         return;
       }
       const tokens = mysqlExcludeTokens();
@@ -1958,7 +2054,7 @@
         return `<label class="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-white cursor-pointer text-xs">
           <input type="checkbox" class="mysql-tbl-cb rounded border-slate-300" data-db="${esc(t.database)}" data-table="${esc(t.table)}" ${sel ? 'checked' : ''}>
           <span class="font-mono-code text-slate-800">${esc(label)}</span>
-          <span class="ml-auto text-[10px] text-slate-500">±${esc(rowCount)} baris · ${esc(size)}</span>
+          <span class="ml-auto text-[10px] text-slate-600">±${esc(rowCount)} baris · ${esc(size)}</span>
         </label>`;
       }).join('');
     }
@@ -2052,7 +2148,7 @@
       const d = state.destinations.find(x => x.id === id);
       document.getElementById('filesModalTitle').textContent = `File Backup: ${d ? d.name : ''}`;
       const body = document.getElementById('filesModalBody');
-      body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">Memuat daftar file...</td></tr>';
+      body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-600 text-sm">Memuat daftar file...</td></tr>';
       openModal('filesModal');
       const res = await fetch(`/api/destinations/${id}/files`);
       const data = await res.json();
@@ -2061,16 +2157,16 @@
         return;
       }
       if (!Array.isArray(data) || !data.length) {
-        body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">Belum ada file backup di destinasi ini.</td></tr>';
+        body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-600 text-sm">Belum ada file backup di destinasi ini.</td></tr>';
         return;
       }
       body.innerHTML = data.map(f => `
         <tr class="hover:bg-slate-50">
           <td class="px-5 py-3 text-xs font-mono-code text-slate-800 break-all">${esc(f.name)}</td>
           <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtBytes(f.size_bytes)}</td>
-          <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${fmtTime(f.last_modified)}</td>
+          <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtTime(f.last_modified)}</td>
           <td class="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
-            <a href="/api/destinations/${encodeURIComponent(id)}/download?key=${encodeURIComponent(f.key)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800">Download</a>
+            <a href="/api/destinations/${encodeURIComponent(id)}/download?key=${encodeURIComponent(f.key)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-slate-800">Download</a>
             <button type="button" data-del-dest="${esc(id)}" data-del-key="${esc(f.key)}" data-del-name="${esc(f.name)}" class="del-cloud-file inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Hapus</button>
           </td>
         </tr>`).join('');
