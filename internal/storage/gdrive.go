@@ -13,7 +13,7 @@ import (
 	"google.golang.org/api/drive/v3"
 	"google.golang.org/api/option"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 // GDriveProvider uploads backups to a Google Drive folder.

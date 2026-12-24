@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_NAME="gobackup-web"
-INSTALL_DIR="${INSTALL_DIR:-/opt/gobackup-web}"
+APP_NAME="gbackup-web"
+INSTALL_DIR="${INSTALL_DIR:-/opt/gbackup-web}"
 SERVICE_FILE="/etc/systemd/system/${APP_NAME}.service"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -42,7 +42,7 @@ mv "${TMP_BIN}" "${INSTALL_DIR}/${APP_NAME}"
 
 if [[ -f "${SCRIPT_DIR}/deploy/${APP_NAME}.service" && -f "${SERVICE_FILE}" ]]; then
   cp "${SCRIPT_DIR}/deploy/${APP_NAME}.service" "${SERVICE_FILE}"
-  sed -i "s|/opt/gobackup-web|${INSTALL_DIR}|g" "${SERVICE_FILE}"
+  sed -i "s|/opt/gbackup-web|${INSTALL_DIR}|g" "${SERVICE_FILE}"
   systemctl daemon-reload
 fi
 

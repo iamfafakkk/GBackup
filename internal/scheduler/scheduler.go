@@ -11,11 +11,11 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	"gobackup-web/internal/backup"
-	"gobackup-web/internal/models"
-	"gobackup-web/internal/notify"
-	"gobackup-web/internal/storage"
-	"gobackup-web/internal/store"
+	"gbackup-web/internal/backup"
+	"gbackup-web/internal/models"
+	"gbackup-web/internal/notify"
+	"gbackup-web/internal/storage"
+	"gbackup-web/internal/store"
 )
 
 // Scheduler manages cron jobs and manual backup executions with overlap protection.

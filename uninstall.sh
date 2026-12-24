@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_NAME="gobackup-web"
-INSTALL_DIR="${INSTALL_DIR:-/opt/gobackup-web}"
+APP_NAME="gbackup-web"
+INSTALL_DIR="${INSTALL_DIR:-/opt/gbackup-web}"
 SERVICE_FILE="/etc/systemd/system/${APP_NAME}.service"
 PURGE=0
 

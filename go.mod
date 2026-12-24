@@ -1,4 +1,4 @@
-module gobackup-web
+module gbackup-web
 
 go 1.25
 

@@ -13,12 +13,12 @@ import (
 	"strings"
 	"time"
 
-	"gobackup-web/internal/backup"
-	"gobackup-web/internal/models"
-	"gobackup-web/internal/notify"
-	"gobackup-web/internal/scheduler"
-	"gobackup-web/internal/storage"
-	"gobackup-web/internal/store"
+	"gbackup-web/internal/backup"
+	"gbackup-web/internal/models"
+	"gbackup-web/internal/notify"
+	"gbackup-web/internal/scheduler"
+	"gbackup-web/internal/storage"
+	"gbackup-web/internal/store"
 )
 
 //go:embed templates/index.html
@@ -340,7 +340,7 @@ func (s *Server) handleTestNotify(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleExportDB(w http.ResponseWriter, r *http.Request) {
-	filename := fmt.Sprintf("gobackup-db-%s.db", time.Now().Format("20060102-150405"))
+	filename := fmt.Sprintf("gbackup-db-%s.db", time.Now().Format("20060102-150405"))
 	snapPath := filepath.Join(s.scheduler.TmpDir(), filename+".tmp")
 	if err := s.store.SnapshotTo(snapPath); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "gagal membuat snapshot DB: " + err.Error()})

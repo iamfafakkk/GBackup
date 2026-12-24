@@ -15,7 +15,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 func TestBuildMikrotikExportCommand(t *testing.T) {

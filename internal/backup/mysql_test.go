@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 func TestParseExcludedDataTables(t *testing.T) {

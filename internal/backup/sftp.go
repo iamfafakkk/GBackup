@@ -18,7 +18,7 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/crypto/ssh/knownhosts"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 func buildSSHConfig(sc *models.SFTPConfig) (*ssh.ClientConfig, string, error) {
@@ -60,7 +60,7 @@ func buildSSHConfig(sc *models.SFTPConfig) (*ssh.ClientConfig, string, error) {
 
 	hostKeyCB := ssh.InsecureIgnoreHostKey()
 	if kh := strings.TrimSpace(sc.KnownHosts); kh != "" {
-		tmpKH, err := os.CreateTemp("", "gobackup_kh_*")
+		tmpKH, err := os.CreateTemp("", "gbackup_kh_*")
 		if err != nil {
 			return nil, "", err
 		}

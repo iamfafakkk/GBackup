@@ -13,10 +13,10 @@ import (
 	"syscall"
 	"time"
 
-	"gobackup-web/internal/backup"
-	"gobackup-web/internal/scheduler"
-	"gobackup-web/internal/store"
-	"gobackup-web/internal/web"
+	"gbackup-web/internal/backup"
+	"gbackup-web/internal/scheduler"
+	"gbackup-web/internal/store"
+	"gbackup-web/internal/web"
 )
 
 func envOr(key, fallback string) string {
@@ -82,7 +82,7 @@ func main() {
 		log.Printf("[startup] membersihkan %d file sementara yatim di %s", removed, tmpDir)
 	}
 
-	st, err := store.New(filepath.Join(dataDir, "gobackup.db"))
+	st, err := store.New(filepath.Join(dataDir, "gbackup.db"))
 	if err != nil {
 		log.Fatalf("gagal membuka database SQLite: %v", err)
 	}

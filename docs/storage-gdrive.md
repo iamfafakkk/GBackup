@@ -49,7 +49,7 @@ Refresh token disimpan terenkripsi di database. Tombol **Putuskan OAuth** mengha
 ## 2. Buat Service Account & key JSON
 
 1. Buka **APIs & Services → Credentials → Create Credentials → Service account**.
-2. Beri nama (mis. `gobackup-backup`), buat. Tidak perlu memberi role project.
+2. Beri nama (mis. `gbackup-backup`), buat. Tidak perlu memberi role project.
 3. Buka service account tersebut → tab **Keys** → **Add key → Create new key → JSON** → unduh file JSON-nya.
 4. Buka file JSON tersebut dan catat nilai `client_email` (format `nama@project.iam.gserviceaccount.com`). Isi file JSON ini akan ditempel utuh ke GBackup.
 

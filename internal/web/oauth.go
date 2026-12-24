@@ -14,7 +14,7 @@ import (
 	"golang.org/x/oauth2/google"
 	"google.golang.org/api/drive/v3"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 const gdriveOAuthCallbackPath = "/api/oauth/gdrive/callback"

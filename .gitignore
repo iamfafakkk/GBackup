@@ -2,7 +2,7 @@
 data/
 
 # Build output
-/gobackup-web
+/gbackup-web
 *.exe
 *.test
 *.out

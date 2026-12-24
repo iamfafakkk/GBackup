@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APP_NAME="gobackup-web"
-INSTALL_DIR="${INSTALL_DIR:-/opt/gobackup-web}"
+APP_NAME="gbackup-web"
+INSTALL_DIR="${INSTALL_DIR:-/opt/gbackup-web}"
 SERVICE_FILE="/etc/systemd/system/${APP_NAME}.service"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -55,7 +55,7 @@ fi
 
 echo "==> Installing systemd unit ${SERVICE_FILE}..."
 cp "${SCRIPT_DIR}/deploy/${APP_NAME}.service" "${SERVICE_FILE}"
-sed -i "s|/opt/gobackup-web|${INSTALL_DIR}|g" "${SERVICE_FILE}"
+sed -i "s|/opt/gbackup-web|${INSTALL_DIR}|g" "${SERVICE_FILE}"
 
 systemctl daemon-reload
 systemctl enable --now "${APP_NAME}"

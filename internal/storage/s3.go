@@ -15,7 +15,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/feature/s3/manager"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 // S3Provider supports AWS S3, Cloudflare R2, MinIO, Wasabi, and other S3-compatible stores.

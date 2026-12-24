@@ -30,7 +30,7 @@ Panel backup Go untuk VPS Linux. Backup terjadwal MySQL, file (lokal/SFTP), dan 
 
 ```bash
 sudo su -
-cd /path/to/gobackup-web
+cd /path/to/gbackup-web
 bash install.sh            # binary, .env, service systemd
 bash update.sh             # update binary / rebuild lalu restart
 bash uninstall.sh          # hapus service + binary (data tetap)
@@ -44,7 +44,7 @@ Buka `http://IP_VPS:7412` lalu buat akun admin pertama. Contoh Nginx: `deploy/ex
 ```bash
 go run .                   # http://localhost:7412
 go test ./...
-CGO_ENABLED=0 go build -o gobackup-web .
+CGO_ENABLED=0 go build -o gbackup-web .
 ```
 
 ## Cara pakai

@@ -4,7 +4,7 @@ import (
 	"sync"
 	"time"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 // runStream buffers log lines of an active or recently finished run and wakes subscribers.

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 // Send dispatches backup status alerts to Telegram and/or Webhook (e.g. WhatsApp gateway, Discord, Slack).

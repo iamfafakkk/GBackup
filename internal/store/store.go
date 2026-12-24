@@ -13,7 +13,7 @@ import (
 
 	_ "modernc.org/sqlite"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 const maxRunsHistory = 500

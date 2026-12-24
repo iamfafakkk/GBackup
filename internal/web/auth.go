@@ -15,7 +15,7 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-const sessionCookieName = "gobackup_session"
+const sessionCookieName = "gbackup_session"
 
 type AuthConfig struct {
 	Secret []byte

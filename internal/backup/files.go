@@ -12,7 +12,7 @@ import (
 
 	"github.com/klauspost/pgzip"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 // ArchiveFiles creates a .tar.gz archive using parallel pgzip from a directory or single file.

@@ -14,7 +14,7 @@ import (
 	"github.com/klauspost/pgzip"
 	"golang.org/x/crypto/ssh"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 var ansiEscapeRe = regexp.MustCompile(`\x1b\[[0-9;?]*[a-zA-Z]`)

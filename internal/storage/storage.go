@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 // Provider is the common interface for R2, S3, and Google Drive backends.

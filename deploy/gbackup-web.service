@@ -6,9 +6,9 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/opt/gobackup-web
-EnvironmentFile=/opt/gobackup-web/.env
-ExecStart=/opt/gobackup-web/gobackup-web
+WorkingDirectory=/opt/gbackup-web
+EnvironmentFile=/opt/gbackup-web/.env
+ExecStart=/opt/gbackup-web/gbackup-web
 Restart=always
 RestartSec=5
 LimitNOFILE=65535

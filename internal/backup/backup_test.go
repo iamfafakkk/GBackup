@@ -56,7 +56,7 @@ func TestVerifyGzipAndHash(t *testing.T) {
 func TestEncryptFileRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	srcPath := filepath.Join(dir, "payload.bin")
-	payload := bytes.Repeat([]byte("gobackup-chunk-test-"), 250000) // ~5 MB (> 4 MB chunk)
+	payload := bytes.Repeat([]byte("gbackup-chunk-test-"), 250000) // ~5 MB (> 4 MB chunk)
 	if err := os.WriteFile(srcPath, payload, 0o600); err != nil {
 		t.Fatal(err)
 	}

@@ -3,7 +3,7 @@ package scheduler
 import (
 	"testing"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 func TestRunStreamReplayAndDone(t *testing.T) {

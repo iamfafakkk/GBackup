@@ -13,7 +13,7 @@ import (
 
 	"github.com/klauspost/pgzip"
 
-	"gobackup-web/internal/models"
+	"gbackup-web/internal/models"
 )
 
 // SanitizeName turns a job name into a safe filename slug.
