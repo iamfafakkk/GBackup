@@ -15,8 +15,9 @@ const (
 type JobType string
 
 const (
-	JobMySQL JobType = "mysql"
-	JobFiles JobType = "files"
+	JobMySQL    JobType = "mysql"
+	JobFiles    JobType = "files"
+	JobMikroTik JobType = "mikrotik"
 )
 
 // NotificationSettings stores global alert settings (Telegram / Webhook / WhatsApp gateway).
@@ -31,8 +32,10 @@ type NotificationSettings struct {
 
 // AppSettings stores global runtime settings persisted in store.
 type AppSettings struct {
-	MinFreeDiskMB int                  `json:"min_free_disk_mb"` // 0 = disable disk check
-	Notifications NotificationSettings `json:"notifications"`
+	MinFreeDiskMB         int                  `json:"min_free_disk_mb"` // 0 = disable disk check
+	BackupTimestampFormat string               `json:"backup_timestamp_format,omitempty"`
+	BackupTimezone        string               `json:"backup_timezone,omitempty"`
+	Notifications         NotificationSettings `json:"notifications"`
 }
 
 // Sanitized returns a copy of AppSettings with tokens/secrets masked.
@@ -91,28 +94,29 @@ func (d Destination) Sanitized() Destination {
 
 // MySQLConfig holds mysqldump connection and dump options.
 type MySQLConfig struct {
-	Host              string `json:"host"`
-	Port              int    `json:"port"`
-	User              string `json:"user"`
-	Password          string `json:"password"`
-	Database          string `json:"database"` // Empty or "*" means --all-databases
-	SingleTransaction bool   `json:"single_transaction"`
-	Routines          bool   `json:"routines"`
-	Triggers          bool   `json:"triggers"`
-	Events            bool   `json:"events"`
-	ExtraArgs         string `json:"extra_args,omitempty"`
+	Host              string   `json:"host"`
+	Port              int      `json:"port"`
+	User              string   `json:"user"`
+	Password          string   `json:"password"`
+	Database          string   `json:"database"` // Empty or "*" means --all-databases
+	SingleTransaction bool     `json:"single_transaction"`
+	Routines          bool     `json:"routines"`
+	Triggers          bool     `json:"triggers"`
+	Events            bool     `json:"events"`
+	ExtraArgs         string   `json:"extra_args,omitempty"`
+	ExcludeDataTables []string `json:"exclude_data_tables,omitempty"` // tables included as schema only (no rows)
 }
 
 // SFTPConfig holds SSH/SFTP connection credentials for remote file backups.
 type SFTPConfig struct {
-	Host       string `json:"host"`
-	Port       int    `json:"port"`
-	User       string `json:"user"`
-	Password   string `json:"password,omitempty"`
+	Host          string `json:"host"`
+	Port          int    `json:"port"`
+	User          string `json:"user"`
+	Password      string `json:"password,omitempty"`
 	PrivateKey    string `json:"private_key,omitempty"`
 	KeyPassphrase string `json:"key_passphrase,omitempty"`
 	KnownHosts    string `json:"known_hosts,omitempty"`
-	RemotePath string `json:"remote_path"`
+	RemotePath    string `json:"remote_path"`
 }
 
 // FilesConfig holds directory/file backup options (local or remote SFTP/SSH).
@@ -123,21 +127,35 @@ type FilesConfig struct {
 	Excludes   []string    `json:"excludes,omitempty"`
 }
 
+// MikroTikConfig holds SSH connection and export options for RouterOS config backups.
+type MikroTikConfig struct {
+	Host          string `json:"host"`
+	Port          int    `json:"port"`
+	User          string `json:"user"`
+	Password      string `json:"password,omitempty"`
+	PrivateKey    string `json:"private_key,omitempty"`
+	KeyPassphrase string `json:"key_passphrase,omitempty"`
+	KnownHosts    string `json:"known_hosts,omitempty"`
+	FullConfig    bool   `json:"full_config,omitempty"`
+	ShowSensitive bool   `json:"show_sensitive,omitempty"`
+}
+
 // BackupJob represents a scheduled or manual backup task.
 type BackupJob struct {
-	ID             string       `json:"id"`
-	Name           string       `json:"name"`
-	Type           JobType      `json:"type"`
-	Enabled        bool         `json:"enabled"`
-	Schedule       string       `json:"schedule"` // Cron expression or @hourly/@daily/@weekly
-	DestinationIDs []string     `json:"destination_ids"`
-	RetentionCount int          `json:"retention_count"` // 0 = keep all
-	Encrypt        bool         `json:"encrypt"`
-	EncryptKey     string       `json:"encrypt_key,omitempty"`
-	MySQL          *MySQLConfig `json:"mysql,omitempty"`
-	Files          *FilesConfig `json:"files,omitempty"`
-	CreatedAt      time.Time    `json:"created_at"`
-	UpdatedAt      time.Time    `json:"updated_at"`
+	ID             string          `json:"id"`
+	Name           string          `json:"name"`
+	Type           JobType         `json:"type"`
+	Enabled        bool            `json:"enabled"`
+	Schedule       string          `json:"schedule"` // Cron expression or @hourly/@daily/@weekly
+	DestinationIDs []string        `json:"destination_ids"`
+	RetentionCount int             `json:"retention_count"` // 0 = keep all
+	Encrypt        bool            `json:"encrypt"`
+	EncryptKey     string          `json:"encrypt_key,omitempty"`
+	MySQL          *MySQLConfig    `json:"mysql,omitempty"`
+	Files          *FilesConfig    `json:"files,omitempty"`
+	MikroTik       *MikroTikConfig `json:"mikrotik,omitempty"`
+	CreatedAt      time.Time       `json:"created_at"`
+	UpdatedAt      time.Time       `json:"updated_at"`
 
 	// Runtime computed fields (not persisted)
 	NextRun   *time.Time `json:"next_run,omitempty"`
@@ -174,27 +192,40 @@ func (j BackupJob) Sanitized() BackupJob {
 		}
 		c.Files = &f
 	}
+	if j.MikroTik != nil {
+		mt := *j.MikroTik
+		if mt.Password != "" {
+			mt.Password = "********"
+		}
+		if mt.PrivateKey != "" {
+			mt.PrivateKey = "********"
+		}
+		if mt.KeyPassphrase != "" {
+			mt.KeyPassphrase = "********"
+		}
+		c.MikroTik = &mt
+	}
 	return c
 }
 
 // BackupRun records one execution of a backup job.
 type BackupRun struct {
-	ID            string     `json:"id"`
-	JobID         string     `json:"job_id"`
-	JobName       string     `json:"job_name"`
-	JobType       JobType    `json:"job_type"`
-	Trigger       string     `json:"trigger"` // "schedule" or "manual"
-	Status        string     `json:"status"`  // "running", "success", "partial", "failed"
-	Filename      string     `json:"filename,omitempty"`
-	SizeBytes     int64      `json:"size_bytes"`
+	ID             string     `json:"id"`
+	JobID          string     `json:"job_id"`
+	JobName        string     `json:"job_name"`
+	JobType        JobType    `json:"job_type"`
+	Trigger        string     `json:"trigger"` // "schedule" or "manual"
+	Status         string     `json:"status"`  // "running", "success", "partial", "failed"
+	Filename       string     `json:"filename,omitempty"`
+	SizeBytes      int64      `json:"size_bytes"`
 	Encrypted      bool       `json:"encrypted,omitempty"`
 	ChecksumSHA256 string     `json:"checksum_sha256,omitempty"`
-	StartedAt     time.Time  `json:"started_at"`
-	FinishedAt    *time.Time `json:"finished_at,omitempty"`
-	DurationMs    int64      `json:"duration_ms"`
-	Destinations  []string   `json:"destinations,omitempty"`
-	UploadDetails []string   `json:"upload_details,omitempty"`
-	Log           string     `json:"log"`
+	StartedAt      time.Time  `json:"started_at"`
+	FinishedAt     *time.Time `json:"finished_at,omitempty"`
+	DurationMs     int64      `json:"duration_ms"`
+	Destinations   []string   `json:"destinations,omitempty"`
+	UploadDetails  []string   `json:"upload_details,omitempty"`
+	Log            string     `json:"log"`
 }
 
 // AppData is the persisted JSON structure.

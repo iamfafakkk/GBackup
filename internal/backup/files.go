@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/klauspost/pgzip"
 
@@ -17,7 +16,7 @@ import (
 )
 
 // ArchiveFiles creates a .tar.gz archive using parallel pgzip from a directory or single file.
-func ArchiveFiles(ctx context.Context, jobName string, cfg *models.FilesConfig, outDir string) (string, string, int64, error) {
+func ArchiveFiles(ctx context.Context, jobName string, cfg *models.FilesConfig, outDir string, ts string) (string, string, int64, error) {
 	if cfg == nil || strings.TrimSpace(cfg.SourcePath) == "" {
 		return "", "", 0, fmt.Errorf("source path backup file kosong")
 	}
@@ -31,7 +30,7 @@ func ArchiveFiles(ctx context.Context, jobName string, cfg *models.FilesConfig, 
 		return "", "", 0, err
 	}
 
-	ts := time.Now().Format("20060102-150405")
+	ts = resolveBackupTimestamp(ts)
 	filename := fmt.Sprintf("%s-files-%s.tar.gz", SanitizeName(jobName), ts)
 	fullPath := filepath.Join(outDir, filename)
 

@@ -73,9 +73,12 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("DELETE /api/jobs/{id}", s.requireAuth(s.handleDeleteJob))
 	mux.HandleFunc("POST /api/jobs/{id}/run", s.requireAuth(s.handleRunJob))
 	mux.HandleFunc("POST /api/jobs/test-mysql", s.requireAuth(s.handleTestMySQL))
+	mux.HandleFunc("POST /api/jobs/scan-mysql-tables", s.requireAuth(s.handleScanMySQLTables))
 	mux.HandleFunc("POST /api/jobs/test-sftp", s.requireAuth(s.handleTestSFTP))
+	mux.HandleFunc("POST /api/jobs/test-mikrotik", s.requireAuth(s.handleTestMikroTik))
 
 	mux.HandleFunc("GET /api/runs", s.requireAuth(s.handleListRuns))
+	mux.HandleFunc("GET /api/runs/{id}/stream", s.requireAuth(s.handleRunStream))
 
 	return mux
 }
@@ -282,6 +285,20 @@ func (s *Server) handleSaveSettings(w http.ResponseWriter, r *http.Request) {
 	var st models.AppSettings
 	if err := json.NewDecoder(r.Body).Decode(&st); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format JSON tidak valid"})
+		return
+	}
+	if st.BackupTimestampFormat == "" {
+		st.BackupTimestampFormat = backup.DefaultTimestampFormat
+	}
+	if st.BackupTimezone == "" {
+		st.BackupTimezone = backup.DefaultTimezone
+	}
+	if err := backup.ValidateTimestampFormat(st.BackupTimestampFormat); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "format timestamp tidak valid: " + err.Error()})
+		return
+	}
+	if err := backup.ValidateTimezone(st.BackupTimezone); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "timezone tidak valid: " + err.Error()})
 		return
 	}
 	saved, err := s.store.SaveSettings(st)
@@ -521,8 +538,8 @@ func (s *Server) handleSaveJob(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "nama job wajib diisi"})
 		return
 	}
-	if j.Type != models.JobMySQL && j.Type != models.JobFiles {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tipe job harus mysql atau files"})
+	if j.Type != models.JobMySQL && j.Type != models.JobFiles && j.Type != models.JobMikroTik {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tipe job harus mysql, files, atau mikrotik"})
 		return
 	}
 	if j.Schedule != "" {
@@ -562,6 +579,12 @@ func (s *Server) handleSaveJob(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if j.Type == models.JobMikroTik {
+		if j.MikroTik == nil || strings.TrimSpace(j.MikroTik.Host) == "" || strings.TrimSpace(j.MikroTik.User) == "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "host dan user MikroTik wajib diisi"})
+			return
+		}
+	}
 
 	saved, err := s.store.UpsertJob(j)
 	if err != nil {
@@ -597,6 +620,33 @@ func (s *Server) handleTestMySQL(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "Koneksi MySQL berhasil!"})
 }
 
+func (s *Server) handleScanMySQLTables(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		JobID string             `json:"job_id"`
+		MySQL models.MySQLConfig `json:"mysql"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "payload tidak valid"})
+		return
+	}
+	if req.JobID != "" && (req.MySQL.Password == "" || req.MySQL.Password == "********") {
+		if cur, ok := s.store.GetJob(req.JobID); ok && cur.MySQL != nil {
+			req.MySQL.Password = cur.MySQL.Password
+		}
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	tables, err := backup.ListMySQLTables(ctx, &req.MySQL)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	if tables == nil {
+		tables = []backup.MySQLTableInfo{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "tables": tables})
+}
+
 func (s *Server) handleTestSFTP(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		JobID string            `json:"job_id"`
@@ -626,6 +676,37 @@ func (s *Server) handleTestSFTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "Koneksi SFTP/SSH berhasil!"})
+}
+
+func (s *Server) handleTestMikroTik(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		JobID    string                `json:"job_id"`
+		MikroTik models.MikroTikConfig `json:"mikrotik"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": "payload tidak valid"})
+		return
+	}
+	if req.JobID != "" {
+		if cur, ok := s.store.GetJob(req.JobID); ok && cur.MikroTik != nil {
+			if req.MikroTik.Password == "" || req.MikroTik.Password == "********" {
+				req.MikroTik.Password = cur.MikroTik.Password
+			}
+			if req.MikroTik.PrivateKey == "" || req.MikroTik.PrivateKey == "********" {
+				req.MikroTik.PrivateKey = cur.MikroTik.PrivateKey
+			}
+			if req.MikroTik.KeyPassphrase == "" || req.MikroTik.KeyPassphrase == "********" {
+				req.MikroTik.KeyPassphrase = cur.MikroTik.KeyPassphrase
+			}
+		}
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	if err := backup.TestMikroTik(ctx, &req.MikroTik); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]any{"ok": false, "error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "message": "Koneksi MikroTik berhasil!"})
 }
 
 func (s *Server) handleDeleteJob(w http.ResponseWriter, r *http.Request) {
@@ -660,6 +741,85 @@ func (s *Server) handleListRuns(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	writeJSON(w, http.StatusOK, s.store.ListRuns(limit))
+}
+
+func (s *Server) handleRunStream(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "streaming tidak didukung", http.StatusInternalServerError)
+		return
+	}
+	runID := r.PathValue("id")
+
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+
+	writeEvent := func(event string, payload any) bool {
+		b, err := json.Marshal(payload)
+		if err != nil {
+			return false
+		}
+		if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, b); err != nil {
+			return false
+		}
+		flusher.Flush()
+		return true
+	}
+
+	sub, live := s.scheduler.SubscribeRun(runID)
+	if !live {
+		var found *models.BackupRun
+		for _, rr := range s.store.ListRuns(500) {
+			if rr.ID == runID {
+				cp := rr
+				found = &cp
+				break
+			}
+		}
+		if found == nil {
+			writeEvent("error", map[string]string{"error": "run tidak ditemukan"})
+			return
+		}
+		for _, line := range strings.Split(found.Log, "\n") {
+			if line == "" {
+				continue
+			}
+			if !writeEvent("log", line) {
+				return
+			}
+		}
+		writeEvent("done", found)
+		return
+	}
+	defer s.scheduler.UnsubscribeRun(sub)
+
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		lines, final, done := sub.Next()
+		for _, line := range lines {
+			if !writeEvent("log", line) {
+				return
+			}
+		}
+		if done {
+			writeEvent("done", final)
+			return
+		}
+		select {
+		case <-r.Context().Done():
+			return
+		case <-sub.Wake:
+		case <-ticker.C:
+			if _, err := fmt.Fprint(w, ": keep-alive\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		}
+	}
 }
 
 func writeJSON(w http.ResponseWriter, status int, data any) {

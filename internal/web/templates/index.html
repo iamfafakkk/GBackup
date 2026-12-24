@@ -168,7 +168,7 @@
           <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
             <div class="text-xs font-medium text-slate-500">Jobs Aktif</div>
             <div id="statActiveJobs" class="mt-2 text-2xl font-semibold tracking-tight text-slate-900">0 / 0</div>
-            <p id="statJobBreakdown" class="text-xs text-slate-500 mt-1">MySQL & Files</p>
+            <p id="statJobBreakdown" class="text-xs text-slate-500 mt-1">MySQL, Files & MikroTik</p>
           </div>
           <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
             <div class="text-xs font-medium text-slate-500">Destinasi Cloud</div>
@@ -237,7 +237,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 class="text-xl font-semibold tracking-tight text-slate-900">Jadwal Backup</h1>
-            <p class="text-sm text-slate-500 mt-0.5">MySQL dikompres ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.sql.gz</code> dan file (lokal / SFTP) ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.tar.gz</code>.</p>
+            <p class="text-sm text-slate-500 mt-0.5">MySQL dikompres ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.sql.gz</code>, file (lokal / SFTP) ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.tar.gz</code>, dan konfigurasi MikroTik ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.rsc.gz</code>.</p>
           </div>
           <button type="button" id="addJobBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-slate-900 text-white hover:bg-slate-800">
             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -254,6 +254,7 @@
             <button type="button" data-job-filter="all" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-slate-900 text-white">Semua</button>
             <button type="button" data-job-filter="mysql" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">MySQL</button>
             <button type="button" data-job-filter="files" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Files</button>
+            <button type="button" data-job-filter="mikrotik" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">MikroTik</button>
           </div>
         </div>
 
@@ -350,6 +351,45 @@
           </div>
 
           <div class="pt-5 border-t border-slate-100 space-y-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Format Timestamp Nama File Backup</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Dipakai pada nama file arsip backup dan jam pada log run.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5">Format Timestamp</label>
+                <select id="setTimestampFormat" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                  <option value="YYYYMMDD-HHmmss">20261224-232400 (default)</option>
+                  <option value="YYYY-MM-DD_HH-mm-ss">2026-12-24_23-24-00</option>
+                  <option value="YYYYMMDD_HHmmss">20261224_232400</option>
+                  <option value="DD-MM-YYYY_HH-mm-ss">24-12-2026_23-24-00</option>
+                  <option value="custom">Custom…</option>
+                </select>
+                <div id="setTimestampCustomWrap" class="hidden mt-2">
+                  <input type="text" id="setTimestampCustom" placeholder="YYYYMMDD-HHmmss" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
+                  <p class="text-[11px] text-slate-500 mt-1">Token: YYYY (tahun), YY, MM (bulan), DD (tanggal), HH (jam), mm (menit), ss (detik).</p>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1.5">Zona Waktu</label>
+                <select id="setTimezone" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
+                  <option value="Asia/Jakarta">Asia/Jakarta (WIB)</option>
+                  <option value="Asia/Makassar">Asia/Makassar (WITA)</option>
+                  <option value="Asia/Jayapura">Asia/Jayapura (WIT)</option>
+                  <option value="Asia/Singapore">Asia/Singapore (SGT)</option>
+                  <option value="UTC">UTC</option>
+                  <option value="custom">Lainnya (IANA)…</option>
+                </select>
+                <div id="setTimezoneCustomWrap" class="hidden mt-2">
+                  <input type="text" id="setTimezoneCustom" placeholder="Asia/Jakarta" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
+                </div>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">Contoh nama file: <code id="setTimestampPreview" class="font-mono-code text-slate-800">sql-prod-mysql-20261224-232400.sql.gz</code></p>
+            <p class="text-[11px] text-slate-500">Sertakan jam/menit/detik agar nama file unik setiap run.</p>
+          </div>
+
+          <div class="pt-5 border-t border-slate-100 space-y-4">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold text-slate-900">Notifikasi Backup</h2>
               <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
@@ -426,6 +466,7 @@
             <select id="jobType" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
               <option value="mysql">MySQL (.sql.gz)</option>
               <option value="files">File / Folder (.tar.gz)</option>
+              <option value="mikrotik">MikroTik (.rsc.gz)</option>
             </select>
           </div>
           <div class="sm:col-span-2 flex sm:items-end pb-1">
@@ -494,6 +535,21 @@
             <label class="block text-xs font-medium text-slate-600 mb-1">Extra Args (opsional)</label>
             <input type="text" id="mysqlExtra" placeholder="mis: --no-tablespaces" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
           </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-medium text-slate-600">Kecualikan Data Tabel (opsional)</label>
+              <button type="button" id="mysqlScanTablesBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1 rounded-full">Scan Tabel</button>
+            </div>
+            <input type="text" id="mysqlExcludeData" placeholder="mis: db1.metrics, db1.logs" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
+            <p class="text-[11px] text-slate-500 mt-1">Tabel di sini hanya disimpan strukturnya (CREATE TABLE), data/barisnya tidak ikut di-dump. Pisahkan dengan koma. Kalau kolom Database diisi satu nama DB, cukup tulis nama tabelnya.</p>
+            <div id="mysqlTablesPanel" class="hidden mt-2 border border-slate-200 rounded-lg bg-slate-50">
+              <div class="p-2 border-b border-slate-200 flex items-center gap-2">
+                <input type="text" id="mysqlTablesSearch" placeholder="Cari tabel..." class="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white">
+                <button type="button" id="mysqlTablesClear" class="text-[11px] font-medium text-slate-600 hover:text-slate-900 px-2 py-1">Kosongkan</button>
+              </div>
+              <div id="mysqlTablesList" class="max-h-56 overflow-y-auto p-1.5 space-y-0.5"></div>
+            </div>
+          </div>
         </div>
 
         <div id="filesFields" class="hidden pt-4 border-t border-slate-100 space-y-3">
@@ -550,6 +606,50 @@
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Exclude Patterns (pisahkan koma)</label>
             <input type="text" id="filesExcludes" placeholder="node_modules, .git, *.log, cache" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
+          </div>
+        </div>
+
+        <div id="mikrotikFields" class="hidden pt-4 border-t border-slate-100 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Konfigurasi MikroTik (SSH → /export → .rsc.gz)</span>
+            <button type="button" id="testMikroTikBtn" class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-full">Test Koneksi MikroTik</button>
+          </div>
+          <div class="space-y-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Host / IP Router</label>
+                <input type="text" id="mikrotikHost" placeholder="192.168.88.1 atau router.domain.id" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Port SSH</label>
+                <input type="number" id="mikrotikPort" value="22" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-medium text-slate-600 mb-1">User RouterOS</label>
+                <input type="text" id="mikrotikUser" value="admin" placeholder="admin / backup" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Password SSH (kosongkan jika pakai Key / tidak diubah)</label>
+                <input type="password" id="mikrotikPassword" placeholder="Kosongkan jika pakai Key" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Private Key PEM (opsional)</label>
+                <textarea id="mikrotikPrivateKey" rows="3" placeholder="-----BEGIN OPENSSH PRIVATE KEY----- (kosongkan jika tetap)" class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Key Passphrase (opsional, jika private key terenkripsi)</label>
+                <input type="password" id="mikrotikKeyPassphrase" placeholder="Kosongkan jika key tanpa passphrase atau tidak diubah" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg">
+              </div>
+              <div class="sm:col-span-12">
+                <label class="block text-xs font-medium text-slate-600 mb-1">SSH Known Hosts (opsional, untuk verifikasi host key ketat)</label>
+                <textarea id="mikrotikKnownHosts" rows="2" placeholder="192.168.88.1 ssh-ed25519 AAAA..." class="w-full px-3 py-2 text-xs font-mono-code bg-white border border-slate-200 rounded-lg"></textarea>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-700">
+              <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mikrotikFullConfig" class="rounded border-slate-300"> Export penuh (tanpa compact)</label>
+              <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="mikrotikShowSensitive" class="rounded border-slate-300"> Sertakan data sensitif (show-sensitive)</label>
+            </div>
+            <p class="text-[11px] text-slate-500">Default: <code class="font-mono-code">/export compact</code> (tanpa password/secret). Opsi show-sensitive butuh RouterOS v7 dan file backup akan berisi password/secret router.</p>
           </div>
         </div>
 
@@ -683,7 +783,7 @@
   </div>
 
   <!-- Confirm Modal -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6">
       <h3 class="text-sm font-semibold text-slate-900">Konfirmasi Hapus</h3>
       <p id="confirmModalBody" class="text-sm text-slate-600 mt-1.5"></p>
@@ -728,6 +828,8 @@
     let jobFilter = 'all';
     let pendingConfirm = null;
     let pollTimer = null;
+    let logES = null;
+    let scannedMysqlTables = [];
 
     function openModal(id) {
       const el = document.getElementById(id);
@@ -735,6 +837,7 @@
       el.classList.add('flex');
     }
     function closeModal(id) {
+      if (id === 'logModal') stopLogStream();
       const el = document.getElementById(id);
       el.classList.add('hidden');
       el.classList.remove('flex');
@@ -802,9 +905,36 @@
         document.getElementById('encryptKeyWrap').classList.toggle('hidden', !document.getElementById('jobEncrypt').checked);
       });
       document.getElementById('settingsForm').addEventListener('submit', saveSettings);
+      ['setTimestampFormat', 'setTimezone', 'setTimestampCustom', 'setTimezoneCustom'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => { syncTimestampCustomVisibility(); updateTimestampPreview(); });
+        el.addEventListener('change', () => { syncTimestampCustomVisibility(); updateTimestampPreview(); });
+      });
       document.getElementById('testNotifyBtn').addEventListener('click', testNotify);
       document.getElementById('testMySQLBtn').addEventListener('click', testMySQL);
       document.getElementById('testSFTPBtn').addEventListener('click', testSFTP);
+      document.getElementById('mysqlScanTablesBtn').addEventListener('click', scanMySQLTables);
+      document.getElementById('mysqlTablesSearch').addEventListener('input', renderMysqlTables);
+      document.getElementById('mysqlTablesClear').addEventListener('click', () => {
+        setMysqlExcludeTokens([]);
+        renderMysqlTables();
+      });
+      document.getElementById('mysqlTablesList').addEventListener('change', (e) => {
+        const cb = e.target.closest('input.mysql-tbl-cb');
+        if (!cb) return;
+        const db = cb.dataset.db, tbl = cb.dataset.table;
+        const info = scannedMysqlTables.find(t => t.database === db && t.table === tbl);
+        if (!info) return;
+        const token = mysqlTableToken(info);
+        let tokens = mysqlExcludeTokens();
+        if (cb.checked) {
+          if (!tokens.some(x => mysqlTokenMatches(x, info))) tokens.push(token);
+        } else {
+          tokens = tokens.filter(x => !mysqlTokenMatches(x, info));
+        }
+        setMysqlExcludeTokens(tokens);
+      });
+      document.getElementById('testMikroTikBtn').addEventListener('click', testMikroTik);
 
       document.getElementById('confirmOkBtn').addEventListener('click', () => {
         closeModal('confirmModal');
@@ -971,6 +1101,7 @@
     function typePill(t) {
       if (t === 'mysql') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">MySQL</span>';
       if (t === 'files') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">Files</span>';
+      if (t === 'mikrotik') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-teal-50 text-teal-700 border border-teal-100">MikroTik</span>';
       if (t === 'r2') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-orange-50 text-orange-700 border border-orange-100">Cloudflare R2</span>';
       if (t === 's3') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-sky-50 text-sky-700 border border-sky-100">AWS S3</span>';
       if (t === 'gdrive') return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-100">Google Drive</span>';
@@ -993,8 +1124,9 @@
 
       const mysqlCount = state.jobs.filter(j => j.type === 'mysql').length;
       const fileCount = state.jobs.filter(j => j.type === 'files').length;
+      const mikrotikCount = state.jobs.filter(j => j.type === 'mikrotik').length;
       document.getElementById('statActiveJobs').textContent = `${dash.active_jobs} / ${dash.total_jobs}`;
-      document.getElementById('statJobBreakdown').textContent = `${mysqlCount} MySQL, ${fileCount} File`;
+      document.getElementById('statJobBreakdown').textContent = `${mysqlCount} MySQL, ${fileCount} File, ${mikrotikCount} MikroTik`;
       document.getElementById('statDests').textContent = dash.total_destinations;
       document.getElementById('statSuccess').textContent = dash.success_runs;
       document.getElementById('statTotalSize').textContent = `Total ${fmtBytes(dash.total_bytes)}`;
@@ -1005,6 +1137,26 @@
       if (setRes && setRes.ok) {
         const st = await setRes.json();
         document.getElementById('setMinFreeDisk').value = st.min_free_disk_mb ?? 500;
+        const fmtSel = document.getElementById('setTimestampFormat');
+        const fmtVal = st.backup_timestamp_format || 'YYYYMMDD-HHmmss';
+        if (Array.from(fmtSel.options).some(o => o.value === fmtVal && o.value !== 'custom')) {
+          fmtSel.value = fmtVal;
+          document.getElementById('setTimestampCustom').value = '';
+        } else {
+          fmtSel.value = 'custom';
+          document.getElementById('setTimestampCustom').value = fmtVal;
+        }
+        const tzSel = document.getElementById('setTimezone');
+        const tzVal = st.backup_timezone || 'Asia/Jakarta';
+        if (Array.from(tzSel.options).some(o => o.value === tzVal && o.value !== 'custom')) {
+          tzSel.value = tzVal;
+          document.getElementById('setTimezoneCustom').value = '';
+        } else {
+          tzSel.value = 'custom';
+          document.getElementById('setTimezoneCustom').value = tzVal;
+        }
+        syncTimestampCustomVisibility();
+        updateTimestampPreview();
         const n = st.notifications || {};
         document.getElementById('setNotifyEnabled').checked = !!n.enabled;
         document.getElementById('setNotifySuccess').checked = !!n.notify_on_success;
@@ -1024,7 +1176,7 @@
       const destMap = Object.fromEntries(state.destinations.map(d => [d.id, d.name]));
       const jb = document.getElementById('dashJobsBody');
       if (!dash.jobs.length) {
-        jb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada job backup. Tambahkan destinasi lalu buat job MySQL atau File.</td></tr>';
+        jb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-400 text-sm">Belum ada job backup. Tambahkan destinasi lalu buat job MySQL, File, atau MikroTik.</td></tr>';
       } else {
         jb.innerHTML = dash.jobs.map(j => {
           const dests = (j.destination_ids || []).map(id => destMap[id]).filter(Boolean).join(', ') || '-';
@@ -1065,7 +1217,7 @@
       const q = document.getElementById('jobSearch').value.trim().toLowerCase();
       const list = state.jobs.filter(j => {
         if (jobFilter !== 'all' && j.type !== jobFilter) return false;
-        if (q) return `${j.name} ${j.mysql?.database || ''} ${j.files?.source_path || ''} ${j.files?.sftp?.host || ''}`.toLowerCase().includes(q);
+        if (q) return `${j.name} ${j.mysql?.database || ''} ${j.files?.source_path || ''} ${j.files?.sftp?.host || ''} ${j.mikrotik?.host || ''}`.toLowerCase().includes(q);
         return true;
       });
       const tb = document.getElementById('jobsTableBody');
@@ -1077,7 +1229,9 @@
       tb.innerHTML = list.map(j => {
         const src = j.type === 'mysql'
           ? `${j.mysql?.host || '127.0.0.1'}:${j.mysql?.port || 3306} / ${j.mysql?.database || 'semua DB'}`
-          : (j.files?.source_mode === 'sftp' ? `sftp://${j.files?.sftp?.host || '-'}:${j.files?.sftp?.port || 22}${j.files?.sftp?.remote_path || ''}` : (j.files?.source_path || '-'));
+          : j.type === 'mikrotik'
+            ? `ssh://${j.mikrotik?.user || 'admin'}@${j.mikrotik?.host || '-'}:${j.mikrotik?.port || 22} (export ${j.mikrotik?.full_config ? 'penuh' : 'compact'})`
+            : (j.files?.source_mode === 'sftp' ? `sftp://${j.files?.sftp?.host || '-'}:${j.files?.sftp?.port || 22}${j.files?.sftp?.remote_path || ''}` : (j.files?.source_path || '-'));
         const destNames = (j.destination_ids || []).map(id => destMap[id]).filter(Boolean).join(', ') || '<span class="text-rose-600">Belum dipilih</span>';
         return `
           <tr class="hover:bg-slate-50/70">
@@ -1257,6 +1411,7 @@
       const t = document.getElementById('jobType').value;
       document.getElementById('mysqlFields').classList.toggle('hidden', t !== 'mysql');
       document.getElementById('filesFields').classList.toggle('hidden', t !== 'files');
+      document.getElementById('mikrotikFields').classList.toggle('hidden', t !== 'mikrotik');
       toggleFileSourceFields();
     }
     function toggleFileSourceFields() {
@@ -1286,6 +1441,11 @@
       document.getElementById('mysqlTriggers').checked = true;
       document.getElementById('mysqlEvents').checked = true;
       document.getElementById('mysqlExtra').value = '';
+      document.getElementById('mysqlExcludeData').value = '';
+      scannedMysqlTables = [];
+      document.getElementById('mysqlTablesPanel').classList.add('hidden');
+      document.getElementById('mysqlTablesList').innerHTML = '';
+      document.getElementById('mysqlTablesSearch').value = '';
       document.getElementById('filesSourceMode').value = 'local';
       document.getElementById('filesSource').value = '';
       document.getElementById('sftpHost').value = '';
@@ -1296,6 +1456,15 @@
       document.getElementById('sftpPrivateKey').value = '';
       document.getElementById('sftpKeyPassphrase').value = '';
       document.getElementById('sftpKnownHosts').value = '';
+      document.getElementById('mikrotikHost').value = '';
+      document.getElementById('mikrotikPort').value = 22;
+      document.getElementById('mikrotikUser').value = 'admin';
+      document.getElementById('mikrotikPassword').value = '';
+      document.getElementById('mikrotikPrivateKey').value = '';
+      document.getElementById('mikrotikKeyPassphrase').value = '';
+      document.getElementById('mikrotikKnownHosts').value = '';
+      document.getElementById('mikrotikFullConfig').checked = false;
+      document.getElementById('mikrotikShowSensitive').checked = false;
       document.getElementById('jobEncrypt').checked = false;
       document.getElementById('jobEncryptKey').value = '';
       document.getElementById('encryptKeyWrap').classList.add('hidden');
@@ -1328,6 +1497,7 @@
             document.getElementById('mysqlTriggers').checked = !!j.mysql.triggers;
             document.getElementById('mysqlEvents').checked = !!j.mysql.events;
             document.getElementById('mysqlExtra').value = j.mysql.extra_args || '';
+            document.getElementById('mysqlExcludeData').value = (j.mysql.exclude_data_tables || []).join(', ');
           }
           if (j.files) {
             document.getElementById('filesSourceMode').value = j.files.source_mode || 'local';
@@ -1340,6 +1510,14 @@
               document.getElementById('sftpKnownHosts').value = j.files.sftp.known_hosts || '';
             }
             document.getElementById('filesExcludes').value = (j.files.excludes || []).join(', ');
+          }
+          if (j.mikrotik) {
+            document.getElementById('mikrotikHost').value = j.mikrotik.host || '';
+            document.getElementById('mikrotikPort').value = j.mikrotik.port || 22;
+            document.getElementById('mikrotikUser').value = j.mikrotik.user || 'admin';
+            document.getElementById('mikrotikKnownHosts').value = j.mikrotik.known_hosts || '';
+            document.getElementById('mikrotikFullConfig').checked = !!j.mikrotik.full_config;
+            document.getElementById('mikrotikShowSensitive').checked = !!j.mikrotik.show_sensitive;
           }
         }
       }
@@ -1383,7 +1561,20 @@
           routines: document.getElementById('mysqlRoutines').checked,
           triggers: document.getElementById('mysqlTriggers').checked,
           events: document.getElementById('mysqlEvents').checked,
-          extra_args: document.getElementById('mysqlExtra').value.trim()
+          extra_args: document.getElementById('mysqlExtra').value.trim(),
+          exclude_data_tables: document.getElementById('mysqlExcludeData').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean)
+        };
+      } else if (type === 'mikrotik') {
+        payload.mikrotik = {
+          host: document.getElementById('mikrotikHost').value.trim(),
+          port: parseInt(document.getElementById('mikrotikPort').value || '22', 10),
+          user: document.getElementById('mikrotikUser').value.trim(),
+          password: document.getElementById('mikrotikPassword').value,
+          private_key: document.getElementById('mikrotikPrivateKey').value,
+          key_passphrase: document.getElementById('mikrotikKeyPassphrase').value,
+          known_hosts: document.getElementById('mikrotikKnownHosts').value,
+          full_config: document.getElementById('mikrotikFullConfig').checked,
+          show_sensitive: document.getElementById('mikrotikShowSensitive').checked
         };
       } else {
         const mode = document.getElementById('filesSourceMode').value;
@@ -1445,13 +1636,58 @@
       toast('Backup dimulai di background!', 'info');
       setTimeout(loadAll, 1500);
     }
+    function logMetaText(x) {
+      return `Status: ${x.status} · File: ${x.filename || '-'} · Ukuran: ${fmtBytes(x.size_bytes)}${x.checksum_sha256 ? ' · SHA-256: ' + x.checksum_sha256.slice(0, 16) + '…' : ''}`;
+    }
+    function stopLogStream() {
+      if (logES) {
+        try { logES.close(); } catch (_) {}
+        logES = null;
+      }
+    }
     function showLog(id) {
       const r = state.runs.find(x => x.id === id);
       if (!r) return;
+      stopLogStream();
+      const meta = document.getElementById('logModalMeta');
+      const body = document.getElementById('logModalBody');
       document.getElementById('logModalTitle').textContent = `Log: ${r.job_name}`;
-      document.getElementById('logModalMeta').textContent = `Status: ${r.status} · File: ${r.filename || '-'} · Ukuran: ${fmtBytes(r.size_bytes)}${r.checksum_sha256 ? ' · SHA-256: ' + r.checksum_sha256.slice(0, 16) + '…' : ''}`;
-      document.getElementById('logModalBody').textContent = r.log || '(tidak ada log)';
+      meta.textContent = logMetaText(r) + (r.status === 'running' ? ' · live' : '');
+      body.textContent = r.log || (r.status === 'running' ? 'Menunggu log...' : '(tidak ada log)');
       openModal('logModal');
+      if (r.status !== 'running') return;
+
+      const es = new EventSource(`/api/runs/${encodeURIComponent(id)}/stream`);
+      logES = es;
+      let lines = [];
+      let first = true;
+      es.addEventListener('log', (ev) => {
+        if (logES !== es) return;
+        let line = ev.data;
+        try { line = JSON.parse(ev.data); } catch (_) {}
+        if (first) { body.textContent = ''; first = false; }
+        lines.push(line);
+        body.textContent = lines.join('\n');
+        body.scrollTop = body.scrollHeight;
+      });
+      es.addEventListener('done', (ev) => {
+        if (logES !== es) return;
+        let run = null;
+        try { run = JSON.parse(ev.data); } catch (_) {}
+        if (run) {
+          meta.textContent = logMetaText(run);
+          if (run.log) body.textContent = run.log;
+          else if (lines.length) body.textContent = lines.join('\n');
+        }
+        stopLogStream();
+        loadAll();
+      });
+      es.addEventListener('error', () => {
+        if (logES !== es) return;
+        stopLogStream();
+        meta.textContent = logMetaText(r) + ' · koneksi live terputus';
+        loadAll();
+      });
     }
     function copyCurrentLog() {
       const text = document.getElementById('logModalBody').textContent;
@@ -1470,10 +1706,47 @@
       ta.remove();
     }
 
+    function resolveTimestampFormat() {
+      const sel = document.getElementById('setTimestampFormat').value;
+      if (sel !== 'custom') return sel;
+      return (document.getElementById('setTimestampCustom').value || '').trim() || 'YYYYMMDD-HHmmss';
+    }
+    function resolveTimezone() {
+      const sel = document.getElementById('setTimezone').value;
+      if (sel !== 'custom') return sel;
+      return (document.getElementById('setTimezoneCustom').value || '').trim() || 'Asia/Jakarta';
+    }
+    function syncTimestampCustomVisibility() {
+      document.getElementById('setTimestampCustomWrap').classList.toggle('hidden', document.getElementById('setTimestampFormat').value !== 'custom');
+      document.getElementById('setTimezoneCustomWrap').classList.toggle('hidden', document.getElementById('setTimezone').value !== 'custom');
+    }
+    function formatPreviewTs(fmt, tz) {
+      let p;
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: tz || 'Asia/Jakarta', hourCycle: 'h23',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }).formatToParts(new Date());
+        p = {};
+        parts.forEach(x => { p[x.type] = x.value; });
+      } catch (_) {
+        return null;
+      }
+      const map = { YYYY: p.year, YY: (p.year || '').slice(-2), MM: p.month, DD: p.day, HH: p.hour, mm: p.minute, ss: p.second };
+      return (fmt || 'YYYYMMDD-HHmmss').replace(/YYYY|YY|MM|DD|HH|mm|ss/g, m => map[m] ?? m);
+    }
+    function updateTimestampPreview() {
+      const ts = formatPreviewTs(resolveTimestampFormat(), resolveTimezone()) || 'YYYYMMDD-HHmmss';
+      document.getElementById('setTimestampPreview').textContent = `sql-prod-mysql-${ts}.sql.gz`;
+    }
+
     async function saveSettings(e) {
       e.preventDefault();
       const payload = {
         min_free_disk_mb: parseInt(document.getElementById('setMinFreeDisk').value || '0', 10),
+        backup_timestamp_format: resolveTimestampFormat(),
+        backup_timezone: resolveTimezone(),
         notifications: {
           enabled: document.getElementById('setNotifyEnabled').checked,
           notify_on_success: document.getElementById('setNotifySuccess').checked,
@@ -1533,6 +1806,80 @@
       else toast('Gagal MySQL: ' + (data.error || 'error'), 'danger');
     }
 
+    function mysqlExcludeTokens() {
+      return document.getElementById('mysqlExcludeData').value.split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+    }
+    function setMysqlExcludeTokens(tokens) {
+      document.getElementById('mysqlExcludeData').value = Array.from(new Set(tokens)).join(', ');
+    }
+    function mysqlTableToken(t) {
+      const dbSpec = document.getElementById('mysqlDB').value.trim();
+      const single = dbSpec && dbSpec !== '*' && !dbSpec.includes(',');
+      return single ? t.table : `${t.database}.${t.table}`;
+    }
+    function mysqlTokenMatches(tok, t) {
+      return tok === t.table || tok === `${t.database}.${t.table}`;
+    }
+    function renderMysqlTables() {
+      const list = document.getElementById('mysqlTablesList');
+      const q = document.getElementById('mysqlTablesSearch').value.trim().toLowerCase();
+      const rows = scannedMysqlTables.filter(t => !q || t.table.toLowerCase().includes(q) || (t.database + '.' + t.table).toLowerCase().includes(q));
+      if (!rows.length) {
+        list.innerHTML = '<div class="text-xs text-slate-500 p-2">Tidak ada tabel yang cocok.</div>';
+        return;
+      }
+      const tokens = mysqlExcludeTokens();
+      list.innerHTML = rows.map(t => {
+        const sel = tokens.some(tok => mysqlTokenMatches(tok, t));
+        const label = mysqlTableToken(t);
+        const size = t.size_bytes >= 1073741824 ? (t.size_bytes / 1073741824).toFixed(2) + ' GB' : (t.size_bytes / 1048576).toFixed(1) + ' MB';
+        const rowCount = t.rows >= 1000000 ? (t.rows / 1000000).toFixed(1) + ' jt' : t.rows.toLocaleString('id-ID');
+        return `<label class="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-white cursor-pointer text-xs">
+          <input type="checkbox" class="mysql-tbl-cb rounded border-slate-300" data-db="${esc(t.database)}" data-table="${esc(t.table)}" ${sel ? 'checked' : ''}>
+          <span class="font-mono-code text-slate-800">${esc(label)}</span>
+          <span class="ml-auto text-[10px] text-slate-500">±${esc(rowCount)} baris · ${esc(size)}</span>
+        </label>`;
+      }).join('');
+    }
+    async function scanMySQLTables() {
+      const btn = document.getElementById('mysqlScanTablesBtn');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Memindai...';
+      try {
+        const res = await fetch('/api/jobs/scan-mysql-tables', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_id: document.getElementById('jobId').value,
+            mysql: {
+              host: document.getElementById('mysqlHost').value.trim() || '127.0.0.1',
+              port: parseInt(document.getElementById('mysqlPort').value || '3306', 10),
+              user: document.getElementById('mysqlUser').value.trim(),
+              password: document.getElementById('mysqlPass').value,
+              database: document.getElementById('mysqlDB').value.trim()
+            }
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          toast('Gagal scan tabel: ' + (data.error || 'error'), 'danger');
+          return;
+        }
+        scannedMysqlTables = data.tables || [];
+        document.getElementById('mysqlTablesPanel').classList.remove('hidden');
+        document.getElementById('mysqlTablesSearch').value = '';
+        renderMysqlTables();
+        if (!scannedMysqlTables.length) toast('Tidak ada tabel ditemukan', 'info');
+        else toast(`${scannedMysqlTables.length} tabel ditemukan`, 'success');
+      } catch (err) {
+        toast('Gagal scan tabel: ' + err.message, 'danger');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
     async function testSFTP() {
       toast('Menguji koneksi SFTP/SSH...', 'info');
       const res = await fetch('/api/jobs/test-sftp', {
@@ -1555,6 +1902,29 @@
       const data = await res.json();
       if (data.ok) toast('Koneksi SFTP/SSH berhasil!', 'success');
       else toast('Gagal SFTP: ' + (data.error || 'error'), 'danger');
+    }
+
+    async function testMikroTik() {
+      toast('Menguji koneksi MikroTik via SSH...', 'info');
+      const res = await fetch('/api/jobs/test-mikrotik', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          job_id: document.getElementById('jobId').value,
+          mikrotik: {
+            host: document.getElementById('mikrotikHost').value.trim(),
+            port: parseInt(document.getElementById('mikrotikPort').value || '22', 10),
+            user: document.getElementById('mikrotikUser').value.trim(),
+            password: document.getElementById('mikrotikPassword').value,
+            private_key: document.getElementById('mikrotikPrivateKey').value,
+            key_passphrase: document.getElementById('mikrotikKeyPassphrase').value,
+            known_hosts: document.getElementById('mikrotikKnownHosts').value
+          }
+        })
+      });
+      const data = await res.json();
+      if (data.ok) toast(data.message || 'Koneksi MikroTik berhasil!', 'success');
+      else toast('Gagal MikroTik: ' + (data.error || 'error'), 'danger');
     }
 
     async function browseDest(id) {

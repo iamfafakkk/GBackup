@@ -170,6 +170,13 @@ func (s *Store) encryptJob(j models.BackupJob) models.BackupJob {
 		}
 		j.Files = &fcp
 	}
+	if j.MikroTik != nil {
+		mcp := *j.MikroTik
+		mcp.Password = s.box.encrypt(mcp.Password)
+		mcp.PrivateKey = s.box.encrypt(mcp.PrivateKey)
+		mcp.KeyPassphrase = s.box.encrypt(mcp.KeyPassphrase)
+		j.MikroTik = &mcp
+	}
 	return j
 }
 
@@ -190,6 +197,13 @@ func (s *Store) decryptJob(j models.BackupJob) models.BackupJob {
 			fcp.SFTP = &scp
 		}
 		j.Files = &fcp
+	}
+	if j.MikroTik != nil {
+		mcp := *j.MikroTik
+		mcp.Password = s.box.decrypt(mcp.Password)
+		mcp.PrivateKey = s.box.decrypt(mcp.PrivateKey)
+		mcp.KeyPassphrase = s.box.decrypt(mcp.KeyPassphrase)
+		j.MikroTik = &mcp
 	}
 	return j
 }
@@ -219,6 +233,12 @@ func (s *Store) SaveSettings(next models.AppSettings) (models.AppSettings, error
 	}
 	if next.MinFreeDiskMB < 0 {
 		next.MinFreeDiskMB = 0
+	}
+	if next.BackupTimestampFormat == "" {
+		next.BackupTimestampFormat = "YYYYMMDD-HHmmss"
+	}
+	if next.BackupTimezone == "" {
+		next.BackupTimezone = "Asia/Jakarta"
 	}
 	stored := s.encryptSettings(next)
 	b, err := json.Marshal(stored)
@@ -397,6 +417,17 @@ func (s *Store) UpsertJob(j models.BackupJob) (models.BackupJob, error) {
 			}
 			if j.Files.SFTP.KeyPassphrase == "" || j.Files.SFTP.KeyPassphrase == "********" {
 				j.Files.SFTP.KeyPassphrase = cur.Files.SFTP.KeyPassphrase
+			}
+		}
+		if j.MikroTik != nil && cur.MikroTik != nil {
+			if j.MikroTik.Password == "" || j.MikroTik.Password == "********" {
+				j.MikroTik.Password = cur.MikroTik.Password
+			}
+			if j.MikroTik.PrivateKey == "" || j.MikroTik.PrivateKey == "********" {
+				j.MikroTik.PrivateKey = cur.MikroTik.PrivateKey
+			}
+			if j.MikroTik.KeyPassphrase == "" || j.MikroTik.KeyPassphrase == "********" {
+				j.MikroTik.KeyPassphrase = cur.MikroTik.KeyPassphrase
 			}
 		}
 		j.CreatedAt = cur.CreatedAt

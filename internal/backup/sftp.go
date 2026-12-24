@@ -118,7 +118,7 @@ func TestSFTP(ctx context.Context, sc *models.SFTPConfig) error {
 
 // ArchiveSFTP connects to a remote SSH/SFTP server, walks remotePath, and streams
 // matching files directly into a compressed .tar.gz archive using parallel pgzip.
-func ArchiveSFTP(ctx context.Context, jobName string, cfg *models.FilesConfig, outDir string) (string, string, int64, error) {
+func ArchiveSFTP(ctx context.Context, jobName string, cfg *models.FilesConfig, outDir string, ts string) (string, string, int64, error) {
 	if cfg == nil || cfg.SFTP == nil {
 		return "", "", 0, fmt.Errorf("konfigurasi SFTP kosong")
 	}
@@ -154,7 +154,7 @@ func ArchiveSFTP(ctx context.Context, jobName string, cfg *models.FilesConfig, o
 		return "", "", 0, err
 	}
 
-	ts := time.Now().Format("20060102-150405")
+	ts = resolveBackupTimestamp(ts)
 	filename := fmt.Sprintf("%s-files-%s.tar.gz", SanitizeName(jobName), ts)
 	fullPath := filepath.Join(outDir, filename)
 

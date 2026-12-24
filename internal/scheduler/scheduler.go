@@ -26,6 +26,9 @@ type Scheduler struct {
 	mu      sync.Mutex
 	entries map[string]cron.EntryID
 	running map[string]bool
+
+	streamMu sync.Mutex
+	streams  map[string]*runStream
 }
 
 func New(st *store.Store, tmpDir string) *Scheduler {
@@ -36,6 +39,7 @@ func New(st *store.Store, tmpDir string) *Scheduler {
 		cron:    cron.New(cron.WithParser(parser)),
 		entries: make(map[string]cron.EntryID),
 		running: make(map[string]bool),
+		streams: make(map[string]*runStream),
 	}
 }
 
@@ -132,6 +136,16 @@ func (s *Scheduler) RunJob(jobID, trigger string) (models.BackupRun, error) {
 	}()
 
 	settings := s.store.GetSettings()
+	loc, locErr := backup.LoadBackupLocation(settings.BackupTimezone)
+	if locErr != nil {
+		log.Printf("[backup:%s] timezone %q tidak valid (%v), memakai %s", job.Name, settings.BackupTimezone, locErr, backup.DefaultTimezone)
+		loc, _ = backup.LoadBackupLocation(backup.DefaultTimezone)
+	}
+	ts, tsErr := backup.FormatTimestamp(settings.BackupTimestampFormat, loc, time.Now())
+	if tsErr != nil {
+		log.Printf("[backup:%s] format timestamp %q tidak valid (%v), memakai default", job.Name, settings.BackupTimestampFormat, tsErr)
+		ts, _ = backup.FormatTimestamp(backup.DefaultTimestampFormat, loc, time.Now())
+	}
 	started := time.Now()
 	run := models.BackupRun{
 		ID:        store.NewID(),
@@ -143,11 +157,13 @@ func (s *Scheduler) RunJob(jobID, trigger string) (models.BackupRun, error) {
 		StartedAt: started,
 	}
 	_ = s.store.SaveRun(run)
+	s.newRunStream(run.ID)
 
 	var logs []string
 	addLog := func(format string, a ...any) {
-		line := fmt.Sprintf("[%s] %s", time.Now().Format("15:04:05"), fmt.Sprintf(format, a...))
+		line := fmt.Sprintf("[%s] %s", time.Now().In(loc).Format("15:04:05"), fmt.Sprintf(format, a...))
 		logs = append(logs, line)
+		s.emitLog(run.ID, line)
 		log.Printf("[backup:%s] %s", job.Name, fmt.Sprintf(format, a...))
 	}
 
@@ -159,6 +175,7 @@ func (s *Scheduler) RunJob(jobID, trigger string) (models.BackupRun, error) {
 		addLog("Selesai dalam %d ms (status: %s)", run.DurationMs, status)
 		run.Log = strings.Join(logs, "\n")
 		_ = s.store.SaveRun(run)
+		s.finishStream(run.ID, run)
 
 		if settings.Notifications.Enabled && (status != "success" || settings.Notifications.NotifyOnSuccess) {
 			title := fmt.Sprintf("[GoBackup] %s: %s", strings.ToUpper(status), job.Name)
@@ -200,7 +217,7 @@ func (s *Scheduler) RunJob(jobID, trigger string) (models.BackupRun, error) {
 	case models.JobMySQL:
 		contentType = "application/gzip"
 		jobPrefix = backup.SanitizeName(job.Name) + "-mysql-"
-		localPath, remoteName, size, err = backup.DumpMySQL(ctx, job.Name, job.MySQL, s.tmpDir)
+		localPath, remoteName, size, err = backup.DumpMySQL(ctx, job.Name, job.MySQL, s.tmpDir, ts)
 	case models.JobFiles:
 		contentType = "application/gzip"
 		jobPrefix = backup.SanitizeName(job.Name) + "-files-"
@@ -208,10 +225,17 @@ func (s *Scheduler) RunJob(jobID, trigger string) (models.BackupRun, error) {
 			if job.Files.SFTP != nil {
 				addLog("Menarik file remote via SFTP/SSH dari %s...", job.Files.SFTP.Host)
 			}
-			localPath, remoteName, size, err = backup.ArchiveSFTP(ctx, job.Name, job.Files, s.tmpDir)
+			localPath, remoteName, size, err = backup.ArchiveSFTP(ctx, job.Name, job.Files, s.tmpDir, ts)
 		} else {
-			localPath, remoteName, size, err = backup.ArchiveFiles(ctx, job.Name, job.Files, s.tmpDir)
+			localPath, remoteName, size, err = backup.ArchiveFiles(ctx, job.Name, job.Files, s.tmpDir, ts)
 		}
+	case models.JobMikroTik:
+		contentType = "application/gzip"
+		jobPrefix = backup.SanitizeName(job.Name) + "-mikrotik-"
+		if job.MikroTik != nil {
+			addLog("Mengekspor konfigurasi MikroTik via SSH dari %s...", job.MikroTik.Host)
+		}
+		localPath, remoteName, size, err = backup.ExportMikroTik(ctx, job.Name, job.MikroTik, s.tmpDir, ts)
 	default:
 		err = fmt.Errorf("tipe job tidak dikenal: %s", job.Type)
 	}
