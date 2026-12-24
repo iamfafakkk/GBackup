@@ -498,7 +498,7 @@ func (s *Store) ListRuns(limit int) []models.BackupRun {
 	if limit <= 0 {
 		limit = 100
 	}
-	rows, err := s.db.Query(`SELECT payload FROM runs ORDER BY started_at DESC LIMIT ?`, limit)
+	rows, err := s.db.Query(`SELECT payload FROM runs ORDER BY julianday(started_at) DESC LIMIT ?`, limit)
 	if err != nil {
 		return []models.BackupRun{}
 	}
@@ -527,7 +527,7 @@ func (s *Store) SaveRun(r models.BackupRun) error {
 		`INSERT INTO runs (id, job_id, started_at, status, payload)
 		 VALUES (?, ?, ?, ?, ?)
 		 ON CONFLICT(id) DO UPDATE SET status=excluded.status, payload=excluded.payload`,
-		r.ID, r.JobID, r.StartedAt.Format(time.RFC3339Nano), r.Status, string(b),
+		r.ID, r.JobID, r.StartedAt.UTC().Format(time.RFC3339Nano), r.Status, string(b),
 	)
 	if err != nil {
 		return err
@@ -536,7 +536,7 @@ func (s *Store) SaveRun(r models.BackupRun) error {
 	// Keep only the latest maxRunsHistory rows
 	_, _ = s.db.Exec(
 		`DELETE FROM runs WHERE id NOT IN (
-			SELECT id FROM runs ORDER BY started_at DESC LIMIT ?
+			SELECT id FROM runs ORDER BY julianday(started_at) DESC LIMIT ?
 		)`,
 		maxRunsHistory,
 	)
