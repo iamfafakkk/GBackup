@@ -66,6 +66,9 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/destinations/{id}/files", s.requireAuth(s.handleListDestinationFiles))
 	mux.HandleFunc("GET /api/destinations/{id}/download", s.requireAuth(s.handleDownloadDestinationFile))
 	mux.HandleFunc("DELETE /api/destinations/{id}/file", s.requireAuth(s.handleDeleteDestinationFile))
+	mux.HandleFunc("GET /api/oauth/gdrive/start", s.requireAuth(s.handleGDriveOAuthStart))
+	mux.HandleFunc("GET /api/oauth/gdrive/callback", s.requireAuth(s.handleGDriveOAuthCallback))
+	mux.HandleFunc("POST /api/destinations/{id}/gdrive-disconnect", s.requireAuth(s.handleGDriveOAuthDisconnect))
 
 	mux.HandleFunc("GET /api/jobs", s.requireAuth(s.handleListJobs))
 	mux.HandleFunc("POST /api/jobs", s.requireAuth(s.handleSaveJob))

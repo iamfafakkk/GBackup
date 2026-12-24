@@ -742,11 +742,39 @@
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Folder ID Google Drive</label>
             <input type="text" id="destFolderID" placeholder="1A2B3C4D5E..." class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
-            <p class="text-[11px] text-slate-500 mt-1">Share folder (Editor) ke <code class="font-mono-code">client_email</code> Service Account.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Share folder (Editor) ke <code class="font-mono-code">client_email</code> Service Account, atau hubungkan via OAuth akun Google di bawah.</p>
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Service Account JSON</label>
             <textarea id="destSAJSON" rows="5" placeholder='{"type":"service_account",...} (kosongkan jika tetap)' class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg"></textarea>
+          </div>
+          <div class="pt-3 border-t border-slate-100 space-y-3">
+            <div>
+              <h4 class="text-xs font-semibold text-slate-700">OAuth Akun Google (opsional, untuk Drive pribadi)</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5">Pakai ini kalau folder ada di Drive Saya pribadi — service account tidak punya kuota penyimpanan. Isi OAuth Client ID + Client Secret dari Google Cloud Console (tipe Web application), daftarkan Redirect URI di bawah di Authorized redirect URIs, lalu klik Hubungkan Google Drive.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">OAuth Client ID</label>
+                <input type="text" id="destOAuthClientID" placeholder="xxxxx.apps.googleusercontent.com" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">OAuth Client Secret</label>
+                <input type="password" id="destOAuthClientSecret" placeholder="Kosongkan jika tetap" class="w-full px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Redirect URI (salin ke Google Cloud Console)</label>
+              <div class="flex gap-2">
+                <input type="text" id="destOAuthRedirectURI" readonly class="flex-1 px-3 py-2 text-xs font-mono-code border border-slate-200 rounded-lg bg-slate-50">
+                <button type="button" id="copyOAuthRedirectBtn" class="px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50">Salin</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="gdriveConnectBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-slate-900 rounded-lg hover:bg-slate-800">Hubungkan Google Drive</button>
+              <button type="button" id="gdriveDisconnectBtn" class="hidden px-3 py-2 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100">Putuskan OAuth</button>
+              <span id="gdriveOAuthStatus" class="text-[11px] text-slate-500"></span>
+            </div>
           </div>
         </div>
 
@@ -830,6 +858,7 @@
     let pollTimer = null;
     let logES = null;
     let scannedMysqlTables = [];
+    const VALID_TABS = ['dashboard', 'jobs', 'destinations', 'runs', 'settings'];
 
     function openModal(id) {
       const el = document.getElementById(id);
@@ -865,6 +894,7 @@
         closeMobileSidebar();
       });
       document.querySelectorAll('[data-go-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.goTab)));
+      window.addEventListener('popstate', () => switchTab(currentTabFromUrl(), { fromUrl: true }));
       document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.closeModal)));
       ['jobModal', 'destModal', 'logModal', 'confirmModal', 'filesModal'].forEach(mid => {
         document.getElementById(mid).addEventListener('click', (e) => { if (e.target.id === mid) closeModal(mid); });
@@ -897,6 +927,16 @@
       document.getElementById('runFilterStatus').addEventListener('change', renderRuns);
       document.getElementById('destType').addEventListener('change', toggleDestFields);
       document.getElementById('destForm').addEventListener('submit', saveDest);
+      document.getElementById('gdriveConnectBtn').addEventListener('click', connectGDriveOAuth);
+      document.getElementById('gdriveDisconnectBtn').addEventListener('click', disconnectGDriveOAuth);
+      document.getElementById('copyOAuthRedirectBtn').addEventListener('click', () => {
+        const uri = document.getElementById('destOAuthRedirectURI').value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(uri).then(() => toast('Redirect URI disalin', 'success')).catch(() => fallbackCopy(uri));
+        } else {
+          fallbackCopy(uri);
+        }
+      });
       document.getElementById('jobType').addEventListener('change', toggleJobFields);
       document.getElementById('filesSourceMode').addEventListener('change', toggleFileSourceFields);
       document.getElementById('jobPreset').addEventListener('change', applyCronPreset);
@@ -979,6 +1019,8 @@
         document.getElementById('authLabel').textContent = 'Admin: ' + (data.user || 'admin');
         document.getElementById('logoutBtn').classList.remove('hidden');
         await loadAll();
+        switchTab(currentTabFromUrl(), { fromUrl: true });
+        handleGdriveOAuthResult();
         if (pollTimer) clearInterval(pollTimer);
         pollTimer = setInterval(loadAll, 15000);
       }
@@ -1045,7 +1087,27 @@
       document.getElementById('sidebarBackdrop').classList.add('hidden');
     }
 
-    function switchTab(tab) {
+    function handleGdriveOAuthResult() {
+      const params = new URLSearchParams(location.search);
+      const ok = params.get('gdrive');
+      const err = params.get('gdrive_error');
+      if (!ok && !err) return;
+      if (ok === 'connected') toast('Google Drive berhasil terhubung via OAuth', 'success');
+      if (err) toast('Gagal OAuth Google Drive: ' + err, 'danger');
+      params.delete('gdrive');
+      params.delete('gdrive_error');
+      const qs = params.toString();
+      history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : ''));
+    }
+    function currentTabFromUrl() {
+      const page = new URLSearchParams(location.search).get('page') || '';
+      return VALID_TABS.includes(page) ? page : 'dashboard';
+    }
+    function tabUrl(tab) {
+      return tab === 'dashboard' ? location.pathname : `${location.pathname}?page=${encodeURIComponent(tab)}`;
+    }
+    function switchTab(tab, { fromUrl = false } = {}) {
+      if (!VALID_TABS.includes(tab)) tab = 'dashboard';
       document.querySelectorAll('main section').forEach(s => s.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('#sidebarNav .nav-btn').forEach(btn => {
@@ -1053,6 +1115,10 @@
           ? 'nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-900 transition-colors'
           : 'nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors';
       });
+      if (!fromUrl) {
+        history.pushState({ tab }, '', tabUrl(tab));
+        window.scrollTo(0, 0);
+      }
     }
 
     function askConfirm(message, onOk) {
@@ -1343,6 +1409,11 @@
       document.getElementById('destPathStyle').checked = false;
       document.getElementById('destFolderID').value = '';
       document.getElementById('destSAJSON').value = '';
+      document.getElementById('destOAuthClientID').value = '';
+      document.getElementById('destOAuthClientSecret').value = '';
+      document.getElementById('destOAuthRedirectURI').value = location.origin + '/api/oauth/gdrive/callback';
+      document.getElementById('gdriveOAuthStatus').textContent = 'Belum terhubung via OAuth';
+      document.getElementById('gdriveDisconnectBtn').classList.add('hidden');
       document.getElementById('destModalTitle').textContent = 'Tambah Destinasi Storage';
       if (id) {
         const d = state.destinations.find(x => x.id === id);
@@ -1358,15 +1429,19 @@
           document.getElementById('destAccessKey').value = d.access_key || '';
           document.getElementById('destPathStyle').checked = !!d.use_path_style;
           document.getElementById('destFolderID').value = d.folder_id || '';
+          document.getElementById('destOAuthClientID').value = d.oauth_client_id || '';
+          document.getElementById('destOAuthClientSecret').value = d.oauth_client_secret || '';
+          if (d.oauth_connected) {
+            document.getElementById('gdriveOAuthStatus').textContent = 'Terhubung via OAuth (refresh token tersimpan)';
+            document.getElementById('gdriveDisconnectBtn').classList.remove('hidden');
+          }
         }
       }
       toggleDestFields();
       openModal('destModal');
     }
-    async function saveDest(e) {
-      e.preventDefault();
-      const id = document.getElementById('destId').value;
-      const payload = {
+    function collectDestPayload() {
+      return {
         name: document.getElementById('destName').value.trim(),
         type: document.getElementById('destType').value,
         endpoint: document.getElementById('destEndpoint').value.trim(),
@@ -1377,17 +1452,63 @@
         secret_key: document.getElementById('destSecretKey').value,
         use_path_style: document.getElementById('destPathStyle').checked,
         folder_id: document.getElementById('destFolderID').value.trim(),
-        service_account_json: document.getElementById('destSAJSON').value.trim()
+        service_account_json: document.getElementById('destSAJSON').value.trim(),
+        oauth_client_id: document.getElementById('destOAuthClientID').value.trim(),
+        oauth_client_secret: document.getElementById('destOAuthClientSecret').value
       };
+    }
+    async function persistDest(id, payload) {
       const res = await fetch(id ? '/api/destinations/' + id : '/api/destinations', {
         method: id ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
-      if (!res.ok) return toast(data.error || 'Gagal menyimpan destinasi', 'danger');
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, data };
+    }
+    async function saveDest(e) {
+      e.preventDefault();
+      const id = document.getElementById('destId').value;
+      const { ok, data } = await persistDest(id, collectDestPayload());
+      if (!ok) return toast(data.error || 'Gagal menyimpan destinasi', 'danger');
       closeModal('destModal');
       toast('Destinasi disimpan');
+      await loadAll();
+    }
+    async function connectGDriveOAuth() {
+      const id = document.getElementById('destId').value;
+      const payload = collectDestPayload();
+      if (!payload.name) return toast('Nama destinasi wajib diisi', 'danger');
+      if (payload.type !== 'gdrive') return toast('Tipe destinasi harus Google Drive', 'danger');
+      if (!payload.folder_id) return toast('Folder ID Google Drive wajib diisi', 'danger');
+      if (!payload.oauth_client_id || !payload.oauth_client_secret) return toast('Isi OAuth Client ID dan Client Secret dulu', 'danger');
+      const btn = document.getElementById('gdriveConnectBtn');
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+      try {
+        const { ok, data } = await persistDest(id, payload);
+        if (!ok) {
+          toast(data.error || 'Gagal menyimpan destinasi', 'danger');
+          return;
+        }
+        document.getElementById('destId').value = data.id;
+        btn.textContent = 'Mengalihkan ke Google...';
+        window.location.href = '/api/oauth/gdrive/start?id=' + encodeURIComponent(data.id);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+    async function disconnectGDriveOAuth() {
+      const id = document.getElementById('destId').value;
+      if (!id) return;
+      const res = await fetch('/api/destinations/' + id + '/gdrive-disconnect', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return toast(data.error || 'Gagal memutuskan OAuth', 'danger');
+      document.getElementById('gdriveOAuthStatus').textContent = 'Belum terhubung via OAuth';
+      document.getElementById('gdriveDisconnectBtn').classList.add('hidden');
+      toast('OAuth Google Drive diputuskan', 'info');
       await loadAll();
     }
     function deleteDest(id) {

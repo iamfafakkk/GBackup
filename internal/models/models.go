@@ -78,6 +78,10 @@ type Destination struct {
 	// Google Drive fields
 	FolderID           string `json:"folder_id,omitempty"`
 	ServiceAccountJSON string `json:"service_account_json,omitempty"`
+	OAuthClientID      string `json:"oauth_client_id,omitempty"`
+	OAuthClientSecret  string `json:"oauth_client_secret,omitempty"`
+	OAuthRefreshToken  string `json:"oauth_refresh_token,omitempty"`
+	OAuthConnected     bool   `json:"oauth_connected,omitempty"`
 }
 
 // Sanitized returns a copy safe for JSON API responses (secrets masked).
@@ -88,6 +92,13 @@ func (d Destination) Sanitized() Destination {
 	}
 	if c.ServiceAccountJSON != "" {
 		c.ServiceAccountJSON = "********"
+	}
+	if c.OAuthClientSecret != "" {
+		c.OAuthClientSecret = "********"
+	}
+	c.OAuthConnected = c.OAuthRefreshToken != ""
+	if c.OAuthRefreshToken != "" {
+		c.OAuthRefreshToken = "********"
 	}
 	return c
 }

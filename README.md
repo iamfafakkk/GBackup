@@ -20,6 +20,12 @@ Berjalan native di **Linux VPS** (wajib `root` atau `sudo su`) via **systemd** â
 - **Snapshot Database Panel**: export/download 1-klik `gobackup.db` yang konsisten (`VACUUM INTO`) dari menu **Pengaturan**.
 - **Healthcheck & Graceful Shutdown**: endpoint `GET /healthz`, timeout HTTP header/idle, dan shutdown bersih hingga 15 detik.
 
+## Dokumentasi Setup Storage
+- [Cloudflare R2](docs/storage-r2.md)
+- [AWS S3 & S3-Compatible (MinIO, Wasabi, Spaces)](docs/storage-s3.md)
+- [Google Drive (Service Account)](docs/storage-gdrive.md)
+- Indeks lengkap: [docs/README.md](docs/README.md)
+
 ## Instalasi di VPS (wajib root / `sudo su`)
 `install.sh` dan `update.sh` otomatis memakai binary pre-built `./gobackup-web` jika tersedia di folder yang sama, atau fallback ke `go build` jika tidak ada:
 ```bash

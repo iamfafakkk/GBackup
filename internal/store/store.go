@@ -143,12 +143,16 @@ func (s *Store) decryptSettings(st models.AppSettings) models.AppSettings {
 func (s *Store) encryptDest(d models.Destination) models.Destination {
 	d.SecretKey = s.box.encrypt(d.SecretKey)
 	d.ServiceAccountJSON = s.box.encrypt(d.ServiceAccountJSON)
+	d.OAuthClientSecret = s.box.encrypt(d.OAuthClientSecret)
+	d.OAuthRefreshToken = s.box.encrypt(d.OAuthRefreshToken)
 	return d
 }
 
 func (s *Store) decryptDest(d models.Destination) models.Destination {
 	d.SecretKey = s.box.decrypt(d.SecretKey)
 	d.ServiceAccountJSON = s.box.decrypt(d.ServiceAccountJSON)
+	d.OAuthClientSecret = s.box.decrypt(d.OAuthClientSecret)
+	d.OAuthRefreshToken = s.box.decrypt(d.OAuthRefreshToken)
 	return d
 }
 
@@ -306,6 +310,12 @@ func (s *Store) UpsertDestination(d models.Destination) (models.Destination, err
 		if d.ServiceAccountJSON == "" || d.ServiceAccountJSON == "********" {
 			d.ServiceAccountJSON = cur.ServiceAccountJSON
 		}
+		if d.OAuthClientSecret == "" || d.OAuthClientSecret == "********" {
+			d.OAuthClientSecret = cur.OAuthClientSecret
+		}
+		if d.OAuthRefreshToken == "" || d.OAuthRefreshToken == "********" {
+			d.OAuthRefreshToken = cur.OAuthRefreshToken
+		}
 		d.CreatedAt = cur.CreatedAt
 		d.UpdatedAt = now
 	}
@@ -322,6 +332,23 @@ func (s *Store) UpsertDestination(d models.Destination) (models.Destination, err
 		d.CreatedAt.Format(time.RFC3339Nano), d.UpdatedAt.Format(time.RFC3339Nano),
 	)
 	return d, err
+}
+
+func (s *Store) UpdateDestinationOAuth(id, refreshToken string) error {
+	d, ok := s.GetDestination(id)
+	if !ok {
+		return errors.New("destination not found")
+	}
+	d.OAuthRefreshToken = refreshToken
+	d.UpdatedAt = time.Now()
+	stored := s.encryptDest(d)
+	b, err := json.Marshal(stored)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(`UPDATE destinations SET payload = ?, updated_at = ? WHERE id = ?`,
+		string(b), d.UpdatedAt.Format(time.RFC3339Nano), id)
+	return err
 }
 
 func (s *Store) DeleteDestination(id string) error {

@@ -8,32 +8,52 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
 	"google.golang.org/api/drive/v3"
 	"google.golang.org/api/option"
 
 	"gobackup-web/internal/models"
 )
 
-// GDriveProvider uploads backups to a Google Drive folder using a Service Account JSON.
+// GDriveProvider uploads backups to a Google Drive folder.
 type GDriveProvider struct {
 	dest    models.Destination
 	service *drive.Service
 }
 
+// NewGDriveProvider uploads backups to a Google Drive folder using either OAuth
+// (user's own quota, refresh token) or a Service Account JSON.
 func NewGDriveProvider(d models.Destination) (*GDriveProvider, error) {
 	if strings.TrimSpace(d.FolderID) == "" {
 		return nil, fmt.Errorf("folder ID Google Drive wajib diisi")
 	}
-	if strings.TrimSpace(d.ServiceAccountJSON) == "" {
-		return nil, fmt.Errorf("Service Account JSON wajib diisi")
-	}
 
 	ctx := context.Background()
-	srv, err := drive.NewService(
-		ctx,
-		option.WithCredentialsJSON([]byte(d.ServiceAccountJSON)),
-		option.WithScopes(drive.DriveScope),
-	)
+	var opts []option.ClientOption
+	if strings.TrimSpace(d.OAuthRefreshToken) != "" {
+		if strings.TrimSpace(d.OAuthClientID) == "" || strings.TrimSpace(d.OAuthClientSecret) == "" {
+			return nil, fmt.Errorf("OAuth Client ID dan Client Secret wajib diisi")
+		}
+		cfg := &oauth2.Config{
+			ClientID:     strings.TrimSpace(d.OAuthClientID),
+			ClientSecret: strings.TrimSpace(d.OAuthClientSecret),
+			Endpoint:     google.Endpoint,
+			Scopes:       []string{drive.DriveScope},
+		}
+		ts := cfg.TokenSource(ctx, &oauth2.Token{RefreshToken: strings.TrimSpace(d.OAuthRefreshToken)})
+		opts = append(opts, option.WithTokenSource(ts))
+	} else {
+		if strings.TrimSpace(d.ServiceAccountJSON) == "" {
+			return nil, fmt.Errorf("Service Account JSON wajib diisi (atau hubungkan Google Drive via OAuth)")
+		}
+		opts = append(opts,
+			option.WithCredentialsJSON([]byte(d.ServiceAccountJSON)),
+			option.WithScopes(drive.DriveScope),
+		)
+	}
+
+	srv, err := drive.NewService(ctx, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("gagal inisialisasi Google Drive API: %w", err)
 	}
