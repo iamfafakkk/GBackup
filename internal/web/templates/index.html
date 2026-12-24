@@ -272,7 +272,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-xl font-semibold tracking-tight text-slate-900">Jadwal Backup</h2>
-            <p class="text-sm text-slate-600 mt-0.5">MySQL dikompres ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.sql.gz</code>, file (lokal / SFTP) ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.tar.gz</code>, dan konfigurasi MikroTik ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.rsc.gz</code>.</p>
+            <p class="text-sm text-slate-600 mt-0.5">MySQL dikompres ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.sql.gz</code>, file (lokal / SFTP) ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.tar.gz</code>, konfigurasi MikroTik ke <code class="font-mono-code text-xs bg-slate-100 px-1.5 py-0.5 rounded">.rsc.gz</code>, dan Ingest menerima file dari aplikasi luar lewat token.</p>
           </div>
           <button type="button" id="addJobBtn" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-slate-800">
             <i aria-hidden="true" data-lucide="plus" class="w-4 h-4"></i>
@@ -285,11 +285,12 @@
             <i aria-hidden="true" data-lucide="search" class="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input type="text" id="jobSearch" placeholder="Cari nama job atau sumber..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30">
           </div>
-          <div class="flex items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 self-start">
+          <div class="flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 self-start">
             <button type="button" data-job-filter="all" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium bg-blue-600 text-white">Semua</button>
             <button type="button" data-job-filter="mysql" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">MySQL</button>
             <button type="button" data-job-filter="files" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Files</button>
             <button type="button" data-job-filter="mikrotik" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">MikroTik</button>
+            <button type="button" data-job-filter="ingest" class="job-filter-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Ingest</button>
           </div>
         </div>
 
@@ -505,6 +506,7 @@
               <option value="mysql">MySQL (.sql.gz)</option>
               <option value="files">File / Folder (.tar.gz)</option>
               <option value="mikrotik">MikroTik (.rsc.gz)</option>
+              <option value="ingest">Ingest (Push aplikasi luar)</option>
             </select>
           </div>
           <div class="sm:col-span-2 flex sm:items-end pb-1">
@@ -516,7 +518,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
-          <div class="sm:col-span-5">
+          <div id="jobPresetWrap" class="sm:col-span-5">
             <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobPreset">Preset Jadwal</label>
             <select id="jobPreset" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white">
               <option value="0 2 * * *">Harian 02:00</option>
@@ -526,13 +528,29 @@
               <option value="custom">Custom Cron</option>
             </select>
           </div>
-          <div class="sm:col-span-4">
+          <div id="jobScheduleWrap" class="sm:col-span-4">
             <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobSchedule">Ekspresi Cron</label>
             <input type="text" id="jobSchedule" required value="0 2 * * *" class="w-full px-3 py-2 text-sm font-mono-code border border-slate-200 rounded-lg">
           </div>
           <div class="sm:col-span-3">
             <label class="block text-xs font-medium text-slate-700 mb-1.5" for="jobRetention">Retensi (N terbaru)</label>
             <input type="number" id="jobRetention" min="0" value="7" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg">
+          </div>
+        </div>
+
+        <div id="ingestFields" class="hidden pt-4 border-t border-slate-100 space-y-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Ingest Push (Scheduler Eksternal)</span>
+            <p class="text-xs text-slate-600 mt-1">File backup dikirim aplikasi eksternal ke <code class="font-mono-code">POST /api/ingest/{id}</code> memakai token Bearer. Job ini tidak memakai jadwal dan tidak dijalankan manual.</p>
+          </div>
+          <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <div>
+              <div class="text-xs font-medium text-slate-700">Token Ingest</div>
+              <div id="ingestTokenStatus" class="text-xs text-slate-600 mt-0.5">Token dibuat otomatis setelah job disimpan.</div>
+            </div>
+            <button type="button" id="jobRotateTokenBtn" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg">
+              <i aria-hidden="true" data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span id="jobRotateTokenLabel">Rotate Token</span>
+            </button>
           </div>
         </div>
 
@@ -848,6 +866,29 @@
     </div>
   </div>
 
+  <!-- Token Ingest Modal -->
+  <div id="tokenModal" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg p-6">
+      <div class="flex items-start justify-between gap-3">
+        <h2 id="tokenModalTitle" class="text-base font-semibold text-slate-900">Token Ingest</h2>
+        <button type="button" data-close-modal="tokenModal" class="p-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100" aria-label="Tutup">
+          <i aria-hidden="true" data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600 mt-2">Salin token ini sekarang. Token hanya ditampilkan sekali dan tidak bisa dilihat lagi setelah modal ditutup.</p>
+      <div class="mt-3 flex items-stretch gap-2">
+        <input type="text" id="tokenModalValue" readonly aria-label="Token ingest" class="flex-1 min-w-0 px-3 py-2 text-xs font-mono-code bg-slate-50 border border-slate-200 rounded-lg">
+        <button type="button" id="copyTokenBtn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg">
+          <i aria-hidden="true" data-lucide="copy" class="w-3.5 h-3.5"></i> Salin
+        </button>
+      </div>
+      <p id="tokenModalHint" class="text-[11px] text-slate-600 mt-2"></p>
+      <div class="mt-5 flex items-center justify-end">
+        <button type="button" data-close-modal="tokenModal" class="px-3.5 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirm Modal -->
   <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-6">
@@ -899,7 +940,7 @@
     const VALID_TABS = ['dashboard', 'jobs', 'destinations', 'runs', 'settings'];
 
     let modalPrevFocus = null;
-    const MODAL_IDS = ['confirmModal', 'filesModal', 'logModal', 'destModal', 'jobModal'];
+    const MODAL_IDS = ['confirmModal', 'tokenModal', 'filesModal', 'logModal', 'destModal', 'jobModal'];
     function currentOpenModal() {
       for (const id of MODAL_IDS) {
         const el = document.getElementById(id);
@@ -975,7 +1016,7 @@
       document.querySelectorAll('[data-go-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.goTab)));
       window.addEventListener('popstate', () => switchTab(currentTabFromUrl(), { fromUrl: true }));
       document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.closeModal)));
-      ['jobModal', 'destModal', 'logModal', 'confirmModal', 'filesModal'].forEach(mid => {
+      ['jobModal', 'destModal', 'logModal', 'confirmModal', 'filesModal', 'tokenModal'].forEach(mid => {
         document.getElementById(mid).addEventListener('click', (e) => { if (e.target.id === mid) closeModal(mid); });
       });
 
@@ -1061,6 +1102,22 @@
         pendingConfirm = null;
       });
       document.getElementById('copyLogBtn').addEventListener('click', copyCurrentLog);
+      document.getElementById('copyTokenBtn').addEventListener('click', () => {
+        const el = document.getElementById('tokenModalValue');
+        const value = el.value;
+        if (!value) return;
+        el.select();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(() => toast('Token disalin', 'success')).catch(() => fallbackCopy(value));
+        } else {
+          fallbackCopy(value);
+        }
+      });
+      document.getElementById('jobRotateTokenBtn').addEventListener('click', () => {
+        const id = document.getElementById('jobId').value;
+        if (!id) return;
+        askConfirm('Rotate token ingest? Token lama langsung tidak berlaku.', () => rotateIngestToken(id, true), 'Rotate Token');
+      });
 
       document.querySelector('main').addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-action]');
@@ -1200,8 +1257,10 @@
       }
     }
 
-    function askConfirm(message, onOk) {
+    function askConfirm(message, onOk, okLabel = 'Hapus') {
       document.getElementById('confirmModalBody').textContent = message;
+      document.getElementById('confirmModalTitle').textContent = okLabel === 'Hapus' ? 'Konfirmasi Hapus' : 'Konfirmasi';
+      document.getElementById('confirmOkBtn').textContent = okLabel;
       pendingConfirm = onOk;
       openModal('confirmModal');
     }
@@ -1244,7 +1303,7 @@
       return `<span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">${esc(s)}</span>`;
     }
     function typePill(t) {
-      const labels = { mysql: 'MySQL', files: 'Files', mikrotik: 'MikroTik', r2: 'Cloudflare R2', s3: 'AWS S3', gdrive: 'Google Drive' };
+      const labels = { mysql: 'MySQL', files: 'Files', mikrotik: 'MikroTik', ingest: 'Ingest', r2: 'Cloudflare R2', s3: 'AWS S3', gdrive: 'Google Drive' };
       return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">${esc(labels[t] || t)}</span>`;
     }
 
@@ -1278,8 +1337,9 @@
       const mysqlCount = state.jobs.filter(j => j.type === 'mysql').length;
       const fileCount = state.jobs.filter(j => j.type === 'files').length;
       const mikrotikCount = state.jobs.filter(j => j.type === 'mikrotik').length;
+      const ingestCount = state.jobs.filter(j => j.type === 'ingest').length;
       document.getElementById('statActiveJobs').textContent = `${dash.active_jobs} / ${dash.total_jobs}`;
-      document.getElementById('statJobBreakdown').textContent = `${mysqlCount} MySQL, ${fileCount} File, ${mikrotikCount} MikroTik`;
+      document.getElementById('statJobBreakdown').textContent = `${mysqlCount} MySQL, ${fileCount} File, ${mikrotikCount} MikroTik${ingestCount ? `, ${ingestCount} Ingest` : ''}`;
       document.getElementById('statDests').textContent = dash.total_destinations;
       document.getElementById('statSuccess').textContent = dash.success_runs;
       document.getElementById('statTotalSize').textContent = `Total ${fmtBytes(dash.total_bytes)}`;
@@ -1338,22 +1398,26 @@
       const destMap = Object.fromEntries(state.destinations.map(d => [d.id, d.name]));
       const jb = document.getElementById('dashJobsBody');
       if (!dash.jobs.length) {
-        jb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-600 text-sm">Belum ada job backup. Tambahkan destinasi lalu buat job MySQL, File, atau MikroTik.</td></tr>';
+        jb.innerHTML = '<tr><td colspan="6" class="px-5 py-10 text-center text-slate-600 text-sm">Belum ada job backup. Tambahkan destinasi lalu buat job MySQL, File, MikroTik, atau Ingest.</td></tr>';
       } else {
         jb.innerHTML = dash.jobs.map(j => {
           const dests = (j.destination_ids || []).map(id => destMap[id]).filter(Boolean).join(', ') || '-';
+          const isIngest = j.type === 'ingest';
+          const schedCell = isIngest ? 'Ingest' : (j.schedule || '-');
+          const nextCell = isIngest ? (j.enabled ? 'Menerima push' : 'Nonaktif') : (j.enabled ? fmtTime(j.next_run) : 'Nonaktif');
+          const actionCell = isIngest
+            ? '<span class="text-xs text-slate-600">Push eksternal</span>'
+            : `<button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-600 hover:text-white disabled:opacity-50">
+                  <i aria-hidden="true" data-lucide="play" class="w-3 h-3"></i> Run Now
+                </button>`;
           return `
             <tr class="hover:bg-slate-50/70">
               <td class="px-5 py-3.5 font-medium text-slate-900">${esc(j.name)}</td>
               <td class="px-4 py-3.5">${typePill(j.type)}</td>
-              <td class="px-4 py-3.5"><code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(j.schedule || '-')}</code></td>
-              <td class="px-4 py-3.5 text-xs text-slate-600">${j.enabled ? fmtTime(j.next_run) : 'Nonaktif'}</td>
+              <td class="px-4 py-3.5"><code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(schedCell)}</code></td>
+              <td class="px-4 py-3.5 text-xs text-slate-600">${nextCell}</td>
               <td class="px-4 py-3.5 text-xs text-slate-600">${esc(dests)}</td>
-              <td class="px-5 py-3.5 text-right">
-                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-blue-600 hover:text-white disabled:opacity-50">
-                  <i aria-hidden="true" data-lucide="play" class="w-3 h-3"></i> Run Now
-                </button>
-              </td>
+              <td class="px-5 py-3.5 text-right">${actionCell}</td>
             </tr>`;
         }).join('');
       }
@@ -1389,22 +1453,30 @@
       }
       const destMap = Object.fromEntries(state.destinations.map(d => [d.id, d.name]));
       tb.innerHTML = list.map(j => {
-        const src = j.type === 'mysql'
-          ? `${j.mysql?.host || '127.0.0.1'}:${j.mysql?.port || 3306} / ${j.mysql?.database || 'semua DB'}`
-          : j.type === 'mikrotik'
-            ? `ssh://${j.mikrotik?.user || 'admin'}@${j.mikrotik?.host || '-'}:${j.mikrotik?.port || 22} (export ${j.mikrotik?.full_config ? 'penuh' : 'compact'})`
-            : (j.files?.source_mode === 'sftp' ? `sftp://${j.files?.sftp?.host || '-'}:${j.files?.sftp?.port || 22}${j.files?.sftp?.remote_path || ''}` : (j.files?.source_path || '-'));
+        const isIngest = j.type === 'ingest';
+        const src = isIngest
+          ? 'push dari aplikasi eksternal'
+          : j.type === 'mysql'
+            ? `${j.mysql?.host || '127.0.0.1'}:${j.mysql?.port || 3306} / ${j.mysql?.database || 'semua DB'}`
+            : j.type === 'mikrotik'
+              ? `ssh://${j.mikrotik?.user || 'admin'}@${j.mikrotik?.host || '-'}:${j.mikrotik?.port || 22} (export ${j.mikrotik?.full_config ? 'penuh' : 'compact'})`
+              : (j.files?.source_mode === 'sftp' ? `sftp://${j.files?.sftp?.host || '-'}:${j.files?.sftp?.port || 22}${j.files?.sftp?.remote_path || ''}` : (j.files?.source_path || '-'));
         const destNames = (j.destination_ids || []).map(id => destMap[id]).filter(Boolean).join(', ') || '<span class="text-rose-600">Belum dipilih</span>';
+        const scheduleCell = isIngest
+          ? `<code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">Ingest</code>
+             <div class="text-[11px] text-slate-600 mt-0.5">${j.has_ingest_token ? 'Token aktif' : 'Token belum dibuat'}</div>`
+          : `<code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(j.schedule || '-')}</code>
+             <div class="text-[11px] text-slate-600 mt-0.5">${j.enabled && j.next_run ? 'Next: ' + fmtTime(j.next_run) : (j.enabled ? 'Aktif' : 'Dijeda')}</div>`;
+        const runBtn = isIngest
+          ? ''
+          : `<button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"><i aria-hidden="true" data-lucide="play" class="w-4 h-4"></i></button>`;
         return `
           <tr class="hover:bg-slate-50/70">
             <td class="px-5 py-3.5">
               <div class="flex items-center gap-2"><span class="font-medium text-slate-900">${esc(j.name)}</span>${typePill(j.type)}</div>
               <div class="text-xs text-slate-600 font-mono-code mt-0.5">${esc(src)}</div>
             </td>
-            <td class="px-4 py-3.5">
-              <code class="font-mono-code text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded">${esc(j.schedule || '-')}</code>
-              <div class="text-[11px] text-slate-600 mt-0.5">${j.enabled && j.next_run ? 'Next: ' + fmtTime(j.next_run) : (j.enabled ? 'Aktif' : 'Dijeda')}</div>
-            </td>
+            <td class="px-4 py-3.5">${scheduleCell}</td>
             <td class="px-4 py-3.5 text-xs text-slate-600">${destNames}</td>
             <td class="px-4 py-3.5 text-xs text-slate-600">${j.retention_count > 0 ? j.retention_count + ' terbaru' : 'Simpan semua'}</td>
             <td class="px-4 py-3.5">
@@ -1412,7 +1484,7 @@
             </td>
             <td class="px-5 py-3.5 text-right whitespace-nowrap">
               <div class="inline-flex items-center gap-1">
-                <button type="button" data-action="run-job" data-id="${esc(j.id)}" ${j.is_running ? 'disabled' : ''} class="p-1.5 rounded-lg text-slate-600 hover:bg-blue-600 hover:text-white disabled:opacity-40"><i aria-hidden="true" data-lucide="play" class="w-4 h-4"></i></button>
+                ${runBtn}
                 <button type="button" data-action="edit-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"><i aria-hidden="true" data-lucide="pencil" class="w-4 h-4"></i></button>
                 <button type="button" data-action="delete-job" data-id="${esc(j.id)}" class="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50"><i aria-hidden="true" data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
@@ -1626,9 +1698,17 @@
 
     function toggleJobFields() {
       const t = document.getElementById('jobType').value;
+      const isIngest = t === 'ingest';
       document.getElementById('mysqlFields').classList.toggle('hidden', t !== 'mysql');
       document.getElementById('filesFields').classList.toggle('hidden', t !== 'files');
       document.getElementById('mikrotikFields').classList.toggle('hidden', t !== 'mikrotik');
+      document.getElementById('ingestFields').classList.toggle('hidden', !isIngest);
+      document.getElementById('jobPresetWrap').classList.toggle('hidden', isIngest);
+      document.getElementById('jobScheduleWrap').classList.toggle('hidden', isIngest);
+      const sched = document.getElementById('jobSchedule');
+      sched.disabled = isIngest;
+      sched.required = !isIngest;
+      if (isIngest) sched.value = '';
       toggleFileSourceFields();
     }
     function toggleFileSourceFields() {
@@ -1687,6 +1767,9 @@
       document.getElementById('encryptKeyWrap').classList.add('hidden');
       document.getElementById('filesExcludes').value = 'node_modules, .git, *.log';
       document.getElementById('jobModalTitle').textContent = 'Tambah Job Backup';
+      document.getElementById('ingestTokenStatus').textContent = 'Token dibuat otomatis setelah job disimpan.';
+      document.getElementById('jobRotateTokenBtn').classList.add('hidden');
+      document.getElementById('jobRotateTokenLabel').textContent = 'Rotate Token';
 
       let selected = state.destinations.length ? [state.destinations[0].id] : [];
       if (id) {
@@ -1698,6 +1781,13 @@
           document.getElementById('jobType').value = j.type;
           document.getElementById('jobEnabled').checked = !!j.enabled;
           document.getElementById('jobSchedule').value = j.schedule || '';
+          if (j.type === 'ingest') {
+            document.getElementById('ingestTokenStatus').textContent = j.has_ingest_token
+              ? 'Token aktif. Token hanya terlihat saat dibuat.'
+              : 'Token belum dibuat.';
+            document.getElementById('jobRotateTokenBtn').classList.remove('hidden');
+            document.getElementById('jobRotateTokenLabel').textContent = j.has_ingest_token ? 'Rotate Token' : 'Buat Token';
+          }
           const presetEl = document.getElementById('jobPreset');
           presetEl.value = Array.from(presetEl.options).some(o => o.value === j.schedule) ? j.schedule : 'custom';
           document.getElementById('jobRetention').value = j.retention_count || 0;
@@ -1761,7 +1851,7 @@
         name: document.getElementById('jobName').value.trim(),
         type,
         enabled: document.getElementById('jobEnabled').checked,
-        schedule: document.getElementById('jobSchedule').value.trim(),
+        schedule: type === 'ingest' ? '' : document.getElementById('jobSchedule').value.trim(),
         retention_count: parseInt(document.getElementById('jobRetention').value || '0', 10),
         destination_ids: destIDs,
         encrypt: document.getElementById('jobEncrypt').checked,
@@ -1823,6 +1913,23 @@
       closeModal('jobModal');
       toast('Job backup disimpan');
       await loadAll();
+      if (type === 'ingest' && !data.has_ingest_token) {
+        await rotateIngestToken(data.id, true);
+      }
+    }
+    async function rotateIngestToken(id, skipConfirm = false) {
+      const doRotate = async () => {
+        const res = await fetch('/api/jobs/' + encodeURIComponent(id) + '/ingest-token', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) return toast(data.error || 'Gagal membuat token', 'danger');
+        document.getElementById('tokenModalValue').value = data.token;
+        document.getElementById('tokenModalHint').textContent = `Endpoint ingest: POST /api/ingest/${id}`;
+        document.getElementById('ingestTokenStatus').textContent = 'Token aktif. Token hanya terlihat saat dibuat.';
+        openModal('tokenModal');
+        await loadAll();
+      };
+      if (skipConfirm) return doRotate();
+      askConfirm('Rotate token ingest? Token lama langsung tidak berlaku.', doRotate, 'Rotate Token');
     }
     async function toggleJobEnabled(id) {
       const j = state.jobs.find(x => x.id === id);

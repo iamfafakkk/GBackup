@@ -96,6 +96,18 @@ func (s *Store) migrate() error {
 			password_hash TEXT NOT NULL,
 			created_at TEXT NOT NULL
 		);`,
+		`CREATE TABLE IF NOT EXISTS ingest_tokens (
+			job_id TEXT PRIMARY KEY,
+			token_hash TEXT NOT NULL,
+			rotated_at TEXT NOT NULL
+		);`,
+		`CREATE TABLE IF NOT EXISTS ingest_requests (
+			job_id TEXT NOT NULL,
+			idem_key_hash TEXT NOT NULL,
+			run_id TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			PRIMARY KEY (job_id, idem_key_hash)
+		);`,
 	}
 	for _, q := range stmts {
 		if _, err := s.db.Exec(q); err != nil {
@@ -462,6 +474,7 @@ func (s *Store) UpsertJob(j models.BackupJob) (models.BackupJob, error) {
 	}
 
 	stored := s.encryptJob(j)
+	stored.HasIngestToken = false
 	b, err := json.Marshal(stored)
 	if err != nil {
 		return models.BackupJob{}, err
@@ -481,7 +494,12 @@ func (s *Store) UpsertJob(j models.BackupJob) (models.BackupJob, error) {
 }
 
 func (s *Store) DeleteJob(id string) error {
-	res, err := s.db.Exec(`DELETE FROM jobs WHERE id = ?`, id)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	res, err := tx.Exec(`DELETE FROM jobs WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}
@@ -489,7 +507,86 @@ func (s *Store) DeleteJob(id string) error {
 	if aff == 0 {
 		return errors.New("job not found")
 	}
-	return nil
+	if _, err := tx.Exec(`DELETE FROM ingest_tokens WHERE job_id = ?`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM ingest_requests WHERE job_id = ?`, id); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Ingest tokens and idempotency records
+
+func (s *Store) SetIngestToken(jobID, tokenHash string) error {
+	_, err := s.db.Exec(
+		`INSERT INTO ingest_tokens (job_id, token_hash, rotated_at) VALUES (?, ?, ?)
+		 ON CONFLICT(job_id) DO UPDATE SET token_hash=excluded.token_hash, rotated_at=excluded.rotated_at`,
+		jobID, tokenHash, time.Now().UTC().Format(time.RFC3339Nano),
+	)
+	return err
+}
+
+func (s *Store) GetIngestToken(jobID string) (string, bool) {
+	var hash string
+	if err := s.db.QueryRow(`SELECT token_hash FROM ingest_tokens WHERE job_id = ?`, jobID).Scan(&hash); err != nil {
+		return "", false
+	}
+	return hash, true
+}
+
+func (s *Store) HasIngestToken(jobID string) bool {
+	_, ok := s.GetIngestToken(jobID)
+	return ok
+}
+
+// ReserveIngestRequest records an idempotency key for a job/run. If the key already
+// exists, it returns the previous run ID with reserved=false.
+func (s *Store) GetIngestRequest(jobID, idemKeyHash string) (string, bool) {
+	cutoff := time.Now().UTC().AddDate(0, 0, -30).Format(time.RFC3339Nano)
+	var runID string
+	if err := s.db.QueryRow(
+		`SELECT run_id FROM ingest_requests WHERE job_id = ? AND idem_key_hash = ? AND created_at >= ?`,
+		jobID, idemKeyHash, cutoff,
+	).Scan(&runID); err != nil {
+		return "", false
+	}
+	return runID, true
+}
+
+func (s *Store) ReserveIngestRequest(jobID, idemKeyHash, runID string) (existingRunID string, reserved bool, err error) {
+	now := time.Now().UTC()
+	cutoff := now.AddDate(0, 0, -30).Format(time.RFC3339Nano)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return "", false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.Exec(`DELETE FROM ingest_requests WHERE job_id = ? AND created_at < ?`, jobID, cutoff); err != nil {
+		return "", false, err
+	}
+	var prev string
+	err = tx.QueryRow(
+		`SELECT run_id FROM ingest_requests WHERE job_id = ? AND idem_key_hash = ?`,
+		jobID, idemKeyHash,
+	).Scan(&prev)
+	if err == nil {
+		return prev, false, tx.Commit()
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return "", false, err
+	}
+	if _, err := tx.Exec(
+		`INSERT INTO ingest_requests (job_id, idem_key_hash, run_id, created_at) VALUES (?, ?, ?, ?)`,
+		jobID, idemKeyHash, runID, now.Format(time.RFC3339Nano),
+	); err != nil {
+		return "", false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return "", false, err
+	}
+	return "", true, nil
 }
 
 // Runs History

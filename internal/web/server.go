@@ -75,10 +75,13 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PUT /api/jobs/{id}", s.requireAuth(s.handleSaveJob))
 	mux.HandleFunc("DELETE /api/jobs/{id}", s.requireAuth(s.handleDeleteJob))
 	mux.HandleFunc("POST /api/jobs/{id}/run", s.requireAuth(s.handleRunJob))
+	mux.HandleFunc("POST /api/jobs/{id}/ingest-token", s.requireAuth(s.handleIngestToken))
 	mux.HandleFunc("POST /api/jobs/test-mysql", s.requireAuth(s.handleTestMySQL))
 	mux.HandleFunc("POST /api/jobs/scan-mysql-tables", s.requireAuth(s.handleScanMySQLTables))
 	mux.HandleFunc("POST /api/jobs/test-sftp", s.requireAuth(s.handleTestSFTP))
 	mux.HandleFunc("POST /api/jobs/test-mikrotik", s.requireAuth(s.handleTestMikroTik))
+
+	mux.HandleFunc("POST /api/ingest/{jobID}", s.handleIngest)
 
 	mux.HandleFunc("GET /api/runs", s.requireAuth(s.handleListRuns))
 	mux.HandleFunc("GET /api/runs/{id}/stream", s.requireAuth(s.handleRunStream))
@@ -521,6 +524,7 @@ func (s *Server) handleListJobs(w http.ResponseWriter, r *http.Request) {
 		c := j.Sanitized()
 		c.NextRun = s.scheduler.NextRun(j.ID)
 		c.IsRunning = s.scheduler.IsRunning(j.ID)
+		c.HasIngestToken = j.Type == models.JobIngest && s.store.HasIngestToken(j.ID)
 		out[i] = c
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -541,9 +545,19 @@ func (s *Server) handleSaveJob(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "nama job wajib diisi"})
 		return
 	}
-	if j.Type != models.JobMySQL && j.Type != models.JobFiles && j.Type != models.JobMikroTik {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tipe job harus mysql, files, atau mikrotik"})
+	if j.Type != models.JobMySQL && j.Type != models.JobFiles && j.Type != models.JobMikroTik && j.Type != models.JobIngest {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "tipe job harus mysql, files, mikrotik, atau ingest"})
 		return
+	}
+	if j.Type == models.JobIngest {
+		if j.Schedule != "" {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "job ingest tidak memakai jadwal"})
+			return
+		}
+		if len(j.DestinationIDs) == 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "pilih minimal satu destinasi untuk job ingest"})
+			return
+		}
 	}
 	if j.Schedule != "" {
 		if err := scheduler.ValidateSchedule(j.Schedule); err != nil {
@@ -597,6 +611,7 @@ func (s *Server) handleSaveJob(w http.ResponseWriter, r *http.Request) {
 	s.scheduler.Reload()
 	out := saved.Sanitized()
 	out.NextRun = s.scheduler.NextRun(saved.ID)
+	out.HasIngestToken = saved.Type == models.JobIngest && s.store.HasIngestToken(saved.ID)
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -724,8 +739,13 @@ func (s *Server) handleDeleteJob(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleRunJob(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	if _, ok := s.store.GetJob(id); !ok {
+	job, ok := s.store.GetJob(id)
+	if !ok {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "job tidak ditemukan"})
+		return
+	}
+	if job.Type == models.JobIngest {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "job ingest menerima file lewat endpoint /api/ingest/{id}"})
 		return
 	}
 	if s.scheduler.IsRunning(id) {

@@ -18,6 +18,7 @@ const (
 	JobMySQL    JobType = "mysql"
 	JobFiles    JobType = "files"
 	JobMikroTik JobType = "mikrotik"
+	JobIngest   JobType = "ingest"
 )
 
 // NotificationSettings stores global alert settings (Telegram / Webhook / WhatsApp gateway).
@@ -169,8 +170,9 @@ type BackupJob struct {
 	UpdatedAt      time.Time       `json:"updated_at"`
 
 	// Runtime computed fields (not persisted)
-	NextRun   *time.Time `json:"next_run,omitempty"`
-	IsRunning bool       `json:"is_running,omitempty"`
+	NextRun        *time.Time `json:"next_run,omitempty"`
+	IsRunning      bool       `json:"is_running,omitempty"`
+	HasIngestToken bool       `json:"has_ingest_token,omitempty"`
 }
 
 // Sanitized returns a copy with MySQL password, SFTP secrets, and encryption key masked.

@@ -38,3 +38,26 @@ func VerifyGzipAndHash(filePath string) (string, error) {
 	}
 	return hex.EncodeToString(hasher.Sum(nil)), nil
 }
+
+// HashFile computes the SHA-256 checksum and size of any file without modifying it.
+func HashFile(filePath string) (string, int64, error) {
+	f, err := os.Open(filePath)
+	if err != nil {
+		return "", 0, err
+	}
+	defer f.Close()
+
+	st, err := f.Stat()
+	if err != nil {
+		return "", 0, err
+	}
+	if st.Size() <= 0 {
+		return "", 0, fmt.Errorf("file kosong")
+	}
+	hasher := sha256.New()
+	n, err := io.Copy(hasher, f)
+	if err != nil {
+		return "", 0, err
+	}
+	return hex.EncodeToString(hasher.Sum(nil)), n, nil
+}
