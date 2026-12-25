@@ -904,8 +904,8 @@
 
   <!-- Cloud Files Browser Modal -->
   <div id="filesModal" role="dialog" aria-modal="true" aria-labelledby="filesModalTitle" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[1px]">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
         <div>
           <h2 id="filesModalTitle" class="text-base font-semibold text-slate-900">Daftar Backup Cloud</h2>
           <p class="text-xs text-slate-600 mt-0.5">Klik Download untuk mengunduh arsip langsung dari storage.</p>
@@ -914,18 +914,31 @@
           <i aria-hidden="true" data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
+      <div class="px-6 py-4 border-b border-slate-100 space-y-3">
+        <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px] sm:items-end">
+          <div class="space-y-1">
+            <label for="filesSearch" class="block text-xs font-medium text-slate-600">Cari file</label>
+            <div class="relative">
+              <i aria-hidden="true" data-lucide="search" class="w-4 h-4 text-slate-600 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="filesSearch" type="search" autocomplete="off" placeholder="Nama job atau file" class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+            </div>
+          </div>
+          <div class="space-y-1">
+            <label for="filesTypeFilter" class="block text-xs font-medium text-slate-600">Tipe job</label>
+            <select id="filesTypeFilter" class="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+              <option value="all">Semua tipe</option>
+              <option value="mysql">MySQL</option>
+              <option value="files">Files</option>
+              <option value="mikrotik">MikroTik</option>
+              <option value="ingest">Ingest</option>
+              <option value="unknown">Lainnya</option>
+            </select>
+          </div>
+        </div>
+        <div id="filesSummary" class="text-xs text-slate-600" aria-live="polite"></div>
+      </div>
       <div class="overflow-y-auto flex-1">
-        <table class="w-full text-sm text-left">
-          <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-100">
-            <tr>
-              <th class="px-5 py-3 font-medium">Nama File</th>
-              <th class="px-4 py-3 font-medium">Ukuran</th>
-              <th class="px-4 py-3 font-medium">Waktu</th>
-              <th class="px-5 py-3 font-medium text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="filesModalBody" class="divide-y divide-slate-100"></tbody>
-        </table>
+        <div id="filesModalBody" class="divide-y divide-slate-100"></div>
       </div>
     </div>
   </div>
@@ -937,6 +950,14 @@
     let pollTimer = null;
     let logES = null;
     let scannedMysqlTables = [];
+    const filesState = {
+      destId: '',
+      files: [],
+      query: '',
+      typeFilter: 'all',
+      expanded: new Set(),
+      reqSeq: 0
+    };
     const VALID_TABS = ['dashboard', 'jobs', 'destinations', 'runs', 'settings'];
 
     let modalPrevFocus = null;
@@ -1045,6 +1066,15 @@
 
       document.getElementById('runSearch').addEventListener('input', renderRuns);
       document.getElementById('runFilterStatus').addEventListener('change', renderRuns);
+      document.getElementById('filesSearch').addEventListener('input', (e) => {
+        filesState.query = e.target.value;
+        if (filesState.files.length) renderFilesModal();
+      });
+      document.getElementById('filesTypeFilter').addEventListener('change', (e) => {
+        filesState.typeFilter = e.target.value;
+        if (filesState.files.length) renderFilesModal();
+      });
+      document.getElementById('filesModalBody').addEventListener('click', handleFilesModalClick);
       document.getElementById('destType').addEventListener('change', toggleDestFields);
       document.getElementById('destForm').addEventListener('submit', saveDest);
       document.getElementById('gdriveConnectBtn').addEventListener('click', connectGDriveOAuth);
@@ -2251,46 +2281,194 @@
       else toast('Gagal MikroTik: ' + (data.error || 'error'), 'danger');
     }
 
+    function buildFileGroups(files) {
+      const map = new Map();
+      for (const f of files) {
+        const key = f.job_id || 'unknown';
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            name: f.job_name || 'Lainnya',
+            type: f.job_type || 'unknown',
+            files: []
+          });
+        }
+        map.get(key).files.push(f);
+      }
+      const groups = Array.from(map.values());
+      groups.forEach(g => {
+        g.files.sort((a, b) => new Date(b.last_modified).getTime() - new Date(a.last_modified).getTime());
+        g.totalBytes = g.files.reduce((sum, f) => sum + (Number(f.size_bytes) || 0), 0);
+        g.latest = g.files.length ? g.files[0].last_modified : null;
+      });
+      groups.sort((a, b) => {
+        const at = a.latest ? new Date(a.latest).getTime() : 0;
+        const bt = b.latest ? new Date(b.latest).getTime() : 0;
+        if (bt !== at) return bt - at;
+        return a.name.localeCompare(b.name);
+      });
+      return groups;
+    }
+
+    function filteredFileGroups() {
+      const q = filesState.query.trim().toLowerCase();
+      const type = filesState.typeFilter;
+      const groups = [];
+      for (const g of buildFileGroups(filesState.files)) {
+        if (type !== 'all' && g.type !== type) continue;
+        const jobMatches = !q || g.name.toLowerCase().includes(q);
+        const files = jobMatches ? g.files : g.files.filter(f => String(f.name || '').toLowerCase().includes(q));
+        if (q && !files.length) continue;
+        groups.push({
+          ...g,
+          files,
+          totalBytes: files.reduce((sum, f) => sum + (Number(f.size_bytes) || 0), 0),
+          latest: files.length ? files[0].last_modified : null
+        });
+      }
+      return groups;
+    }
+
+    function renderFilesModal() {
+      const body = document.getElementById('filesModalBody');
+      const summary = document.getElementById('filesSummary');
+      if (!body) return;
+
+      const filtering = filesState.query.trim() !== '' || filesState.typeFilter !== 'all';
+      const groups = filteredFileGroups();
+      const visibleFiles = groups.reduce((n, g) => n + g.files.length, 0);
+      if (summary) {
+        summary.textContent = filesState.files.length
+          ? (filtering ? `${visibleFiles} dari ${filesState.files.length} file` : `${filesState.files.length} file, ${groups.length} job`)
+          : '';
+      }
+
+      if (!filesState.files.length) {
+        body.innerHTML = '<div class="px-5 py-10 text-center text-sm text-slate-600">Belum ada file backup di destinasi ini.</div>';
+        return;
+      }
+      if (!groups.length) {
+        body.innerHTML = '<div class="px-5 py-10 text-center text-sm text-slate-600">Tidak ada file yang cocok dengan pencarian atau filter.</div>';
+        return;
+      }
+
+      body.innerHTML = groups.map((g, idx) => {
+        const open = filtering || filesState.expanded.has(g.key);
+        const panelId = `files-panel-${idx}`;
+        const typeBadge = g.type === 'unknown' ? '' : typePill(g.type);
+        return `
+          <section>
+            <button type="button" data-group-toggle="${esc(g.key)}" aria-expanded="${open}" aria-controls="${panelId}" class="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left hover:bg-slate-50">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="file-group-chevron inline-flex shrink-0 text-slate-600 ${open ? 'rotate-90' : ''}" aria-hidden="true"><i data-lucide="chevron-right" class="w-4 h-4"></i></span>
+                <span class="min-w-0">
+                  <span class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-medium text-slate-900 break-words">${esc(g.name)}</span>
+                    ${typeBadge}
+                  </span>
+                  <span class="block text-xs text-slate-600 mt-0.5">${g.files.length} file, ${fmtBytes(g.totalBytes)}, terbaru ${fmtTime(g.latest)}</span>
+                </span>
+              </span>
+            </button>
+            <div id="${panelId}" class="border-t border-slate-100 ${open ? '' : 'hidden'}">
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-600 border-b border-slate-100">
+                    <tr>
+                      <th class="px-5 py-2.5 font-medium">Nama File</th>
+                      <th class="px-4 py-2.5 font-medium">Ukuran</th>
+                      <th class="px-4 py-2.5 font-medium">Waktu</th>
+                      <th class="px-5 py-2.5 font-medium text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${g.files.map(f => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-5 py-3 text-xs font-mono-code text-slate-800 break-all">${esc(f.name)}</td>
+                        <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtBytes(f.size_bytes)}</td>
+                        <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtTime(f.last_modified)}</td>
+                        <td class="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
+                          <a href="/api/destinations/${encodeURIComponent(filesState.destId)}/download?key=${encodeURIComponent(f.key)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-blue-700">Download</a>
+                          <button type="button" data-del-key="${esc(f.key)}" data-del-name="${esc(f.name)}" class="del-cloud-file inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Hapus</button>
+                        </td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>`;
+      }).join('');
+      refreshIcons();
+    }
+
+    function handleFilesModalClick(e) {
+      const toggle = e.target.closest('[data-group-toggle]');
+      if (toggle) {
+        const key = toggle.dataset.groupToggle;
+        const nextOpen = toggle.getAttribute('aria-expanded') !== 'true';
+        toggle.setAttribute('aria-expanded', String(nextOpen));
+        const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+        if (panel) panel.classList.toggle('hidden', !nextOpen);
+        const chevron = toggle.querySelector('.file-group-chevron');
+        if (chevron) chevron.classList.toggle('rotate-90', nextOpen);
+        if (nextOpen) filesState.expanded.add(key);
+        else filesState.expanded.delete(key);
+        return;
+      }
+      const delBtn = e.target.closest('.del-cloud-file');
+      if (!delBtn) return;
+      const destId = filesState.destId;
+      const key = delBtn.dataset.delKey;
+      const name = delBtn.dataset.delName;
+      askConfirm(`Hapus file "${name}" dari cloud storage?`, async () => {
+        const r = await fetch(`/api/destinations/${encodeURIComponent(destId)}/file?key=${encodeURIComponent(key)}`, { method: 'DELETE' });
+        if (!r.ok) {
+          const err = await r.json().catch(() => ({}));
+          return toast(err.error || 'Gagal menghapus file', 'danger');
+        }
+        toast('File cloud dihapus');
+        await loadDestFiles(destId, { keepState: true });
+      });
+    }
+
+    async function loadDestFiles(id, { keepState = false } = {}) {
+      const body = document.getElementById('filesModalBody');
+      const summary = document.getElementById('filesSummary');
+      const reqSeq = ++filesState.reqSeq;
+      if (!keepState) {
+        filesState.files = [];
+        filesState.query = '';
+        filesState.typeFilter = 'all';
+        filesState.expanded = new Set();
+        document.getElementById('filesSearch').value = '';
+        document.getElementById('filesTypeFilter').value = 'all';
+      }
+      if (summary) summary.textContent = '';
+      if (body) body.innerHTML = '<div class="px-5 py-8 text-center text-slate-600 text-sm">Memuat daftar file...</div>';
+
+      let res = null;
+      let data = null;
+      try {
+        res = await fetch(`/api/destinations/${encodeURIComponent(id)}/files`);
+        data = await res.json().catch(() => null);
+      } catch (_) {
+        data = null;
+      }
+      if (reqSeq !== filesState.reqSeq) return;
+      if (!res || !res.ok) {
+        if (body) body.innerHTML = `<div class="px-5 py-8 text-center text-rose-600 text-sm">${esc((data && data.error) || 'Gagal memuat file')}</div>`;
+        return;
+      }
+      filesState.files = Array.isArray(data) ? data : [];
+      renderFilesModal();
+    }
+
     async function browseDest(id) {
       const d = state.destinations.find(x => x.id === id);
+      filesState.destId = id;
       document.getElementById('filesModalTitle').textContent = `File Backup: ${d ? d.name : ''}`;
-      const body = document.getElementById('filesModalBody');
-      body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-600 text-sm">Memuat daftar file...</td></tr>';
       openModal('filesModal');
-      const res = await fetch(`/api/destinations/${id}/files`);
-      const data = await res.json();
-      if (!res.ok) {
-        body.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-rose-600 text-sm">${esc(data.error || 'Gagal memuat file')}</td></tr>`;
-        return;
-      }
-      if (!Array.isArray(data) || !data.length) {
-        body.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-600 text-sm">Belum ada file backup di destinasi ini.</td></tr>';
-        return;
-      }
-      body.innerHTML = data.map(f => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-5 py-3 text-xs font-mono-code text-slate-800 break-all">${esc(f.name)}</td>
-          <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtBytes(f.size_bytes)}</td>
-          <td class="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">${fmtTime(f.last_modified)}</td>
-          <td class="px-5 py-3 text-right whitespace-nowrap space-x-1.5">
-            <a href="/api/destinations/${encodeURIComponent(id)}/download?key=${encodeURIComponent(f.key)}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-slate-800">Download</a>
-            <button type="button" data-del-dest="${esc(id)}" data-del-key="${esc(f.key)}" data-del-name="${esc(f.name)}" class="del-cloud-file inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100">Hapus</button>
-          </td>
-        </tr>`).join('');
-      body.querySelectorAll('.del-cloud-file').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const { delDest, delKey, delName } = btn.dataset;
-          askConfirm(`Hapus file "${delName}" dari cloud storage?`, async () => {
-            const r = await fetch(`/api/destinations/${encodeURIComponent(delDest)}/file?key=${encodeURIComponent(delKey)}`, { method: 'DELETE' });
-            if (!r.ok) {
-              const e = await r.json().catch(() => ({}));
-              return toast(e.error || 'Gagal menghapus file', 'danger');
-            }
-            toast('File cloud dihapus');
-            await browseDest(delDest);
-          });
-        });
-      });
+      await loadDestFiles(id);
     }
   </script>
 </body>

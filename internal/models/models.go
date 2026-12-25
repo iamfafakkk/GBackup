@@ -57,6 +57,9 @@ type RemoteFile struct {
 	Name         string    `json:"name"`
 	SizeBytes    int64     `json:"size_bytes"`
 	LastModified time.Time `json:"last_modified"`
+	JobID        string    `json:"job_id,omitempty"`
+	JobName      string    `json:"job_name,omitempty"`
+	JobType      JobType   `json:"job_type,omitempty"`
 }
 
 // Destination stores credentials and configuration for R2, S3, or Google Drive.

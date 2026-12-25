@@ -451,6 +451,7 @@ func (s *Server) handleListDestinationFiles(w http.ResponseWriter, r *http.Reque
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
 		return
 	}
+	files = annotateRemoteFiles(files, s.store.ListJobs())
 	if files == nil {
 		files = []models.RemoteFile{}
 	}
