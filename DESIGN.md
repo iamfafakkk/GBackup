@@ -19,7 +19,7 @@ Reading this as: internal ops console for VPS admins managing scheduled backups,
 - Badge tipe job/destinasi memakai neutral `slate-100` (label teks sudah membedakan; warna tidak membawa arti tambahan).
 
 ## Typography (R-06)
-- Font utama: **Plus Jakarta Sans** (Google Fonts). Alasan: desain huruf buatan Indonesia, bersih dan ramah untuk console admin berbahasa Indonesia; angka tabular-friendly untuk tabel statistik.
+- Font utama: **Inter** (Google Fonts). Alasan: sans-serif netral modern untuk dashboard/SaaS, angka tabular-friendly untuk tabel statistik, dan jelas di ukuran kecil.
 - Monospace: **JetBrains Mono** khusus nilai teknis (host, path, cron, key, ID) karena jelas membedakan 0/O dan 1/l di alamat dan checksum.
 - Pemuatan Google Fonts non-blocking: `preconnect` + stylesheet `media="print" onload="this.media='all'"` dengan fallback system stack, jadi tidak menahan render awal (R-40).
 

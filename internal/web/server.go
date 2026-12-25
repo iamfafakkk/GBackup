@@ -21,7 +21,7 @@ import (
 	"gbackup-web/internal/store"
 )
 
-//go:embed templates/index.html
+//go:embed templates/index.html gbackuplogo.png favicon.ico
 var templateFS embed.FS
 
 type Server struct {
@@ -45,6 +45,7 @@ func (s *Server) Routes() http.Handler {
 
 	mux.HandleFunc("GET /", s.handleIndex)
 	mux.HandleFunc("GET /favicon.ico", handleFavicon)
+	mux.HandleFunc("GET /gbackuplogo.png", handleLogo)
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /api/auth/status", s.handleAuthStatus)
 	mux.HandleFunc("POST /api/auth/setup", s.handleSetup)
@@ -111,7 +112,22 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleFavicon(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNoContent)
+	serveEmbeddedImage(w, "favicon.ico", "image/x-icon")
+}
+
+func handleLogo(w http.ResponseWriter, r *http.Request) {
+	serveEmbeddedImage(w, "gbackuplogo.png", "image/png")
+}
+
+func serveEmbeddedImage(w http.ResponseWriter, name, contentType string) {
+	b, err := templateFS.ReadFile(name)
+	if err != nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	_, _ = w.Write(b)
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {

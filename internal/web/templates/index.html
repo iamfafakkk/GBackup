@@ -4,15 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GBackup Web: Backup Manager</title>
+  <link rel="icon" type="image/x-icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" href="/gbackuplogo.png">
+  <link rel="apple-touch-icon" href="/gbackuplogo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
   <script defer src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script defer src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
     body {
-      font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
     }
@@ -82,9 +85,7 @@
   <div id="loginView" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-50">
     <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl  p-6">
       <div class="flex items-center gap-2.5 mb-5">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center">
-          <i aria-hidden="true" data-lucide="cloud-upload" class="w-4 h-4"></i>
-        </div>
+        <img src="/gbackuplogo.png" alt="" width="36" height="36" class="w-9 h-9 rounded-xl">
         <div>
           <div class="font-semibold text-sm text-slate-900">GBackup Web</div>
           <div class="text-xs text-slate-600">Masuk untuk mengelola jadwal backup</div>
@@ -111,9 +112,7 @@
     <!-- Mobile Top Bar -->
     <header class="lg:hidden sticky top-0 z-30 flex items-center justify-between bg-white border-b border-slate-200 px-4 py-3">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
-          <i aria-hidden="true" data-lucide="cloud-upload" class="w-4 h-4"></i>
-        </div>
+        <img src="/gbackuplogo.png" alt="" width="32" height="32" class="w-8 h-8 rounded-lg">
         <span class="font-semibold tracking-tight text-slate-900">GBackup</span>
       </div>
       <button type="button" id="mobileMenuBtn" class="p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Buka menu">
@@ -126,9 +125,7 @@
     <aside id="sidebar" class="fixed top-0 left-0 z-40 h-screen w-64 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out">
       <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center ">
-            <i aria-hidden="true" data-lucide="cloud-upload" class="w-4 h-4"></i>
-          </div>
+          <img src="/gbackuplogo.png" alt="" width="32" height="32" class="w-8 h-8 rounded-lg">
           <div>
             <div class="font-semibold text-sm leading-tight text-slate-900">GBackup</div>
             <div class="text-[11px] text-slate-600">MySQL & File Manager</div>
